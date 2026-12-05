@@ -132,3 +132,4 @@ All notable changes to the "ShortArrow.line-number-deco" extension will be docum
 ## Unreleased
 
 - The marks above and below the "12" in the activity-bar icon are three dots that shrink away from it, in place of a small 1 and two dots
+- Dependency advisories cleared: minimatch and cross-spawn, inside the build and test tools, and glob, inside the settings-panel test harness, move past their patched versions
