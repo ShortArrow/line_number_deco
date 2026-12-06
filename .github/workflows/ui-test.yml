@@ -61,7 +61,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run compile
 
-      - name: Check how the harness unpacks a .tar.gz
+      - name: Check how the harness unpacks the VS Code archives
         working-directory: ui-test
         run: pnpm run test:unpack
 

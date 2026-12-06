@@ -46,6 +46,75 @@ function gzippedTar(files: ArchiveFile[]): Buffer {
   return zlib.gzipSync(Buffer.concat(blocks));
 }
 
+/**
+ * Encodes `files` as a zip archive whose entries are stored uncompressed.
+ *
+ * Built here for the same reason as the tar fixture: the zip library under
+ * test must not also be the one that wrote the archive.
+ */
+function storedZip(files: ArchiveFile[]): Buffer {
+  const locals: Buffer[] = [];
+  const centrals: Buffer[] = [];
+  let offset = 0;
+  for (const file of files) {
+    const name = Buffer.from(file.name, "utf8");
+    const body = Buffer.from(file.content, "utf8");
+    const crc = zlib.crc32(body);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(body.length, 18);
+    local.writeUInt32LE(body.length, 22);
+    local.writeUInt16LE(name.length, 26);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(body.length, 20);
+    central.writeUInt32LE(body.length, 24);
+    central.writeUInt16LE(name.length, 28);
+    central.writeUInt32LE(offset, 42);
+    locals.push(local, name, body);
+    centrals.push(central, name);
+    offset += local.length + name.length + body.length;
+  }
+  const directory = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(files.length, 8);
+  end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, directory, end]);
+}
+
+describe("ExTester's unpacking of a .zip without a system unzip", function () {
+  let workDir: string;
+
+  beforeEach(function () {
+    workDir = fs.mkdtempSync(path.join(os.tmpdir(), "unpack-spec-"));
+  });
+
+  afterEach(function () {
+    fs.rmSync(workDir, { recursive: true, force: true });
+  });
+
+  it("writes each file's content under the destination", async function () {
+    const archive = path.join(workDir, "code.zip");
+    fs.writeFileSync(archive, storedZip([
+      { name: "resources/app/package.json", mode: 0o644, content: '{"name":"code"}' },
+    ]));
+    const destination = path.join(workDir, "out");
+
+    await Unpack.unpackZipWithLibrary(archive, destination);
+
+    const written = fs.readFileSync(path.join(destination, "resources/app/package.json"), "utf8");
+    assert.strictEqual(written, '{"name":"code"}');
+  });
+});
+
 describe("ExTester's unpacking of a .tar.gz", function () {
   let workDir: string;
 
