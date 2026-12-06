@@ -61,6 +61,10 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run compile
 
+      - name: Check how the harness unpacks a .tar.gz
+        working-directory: ui-test
+        run: pnpm run test:unpack
+
       - name: Download VS Code and ChromeDriver
         working-directory: ui-test
         run: pnpm exec extest get-vscode --storage .resources --code_version "$CODE_VERSION" && pnpm exec extest get-chromedriver --storage .resources --code_version "$CODE_VERSION"

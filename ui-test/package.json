@@ -7,7 +7,8 @@
   "scripts": {
     "compile": "tsc -p ./",
     "install-vsix": "extest install-vsix --storage .resources --extensions_dir .test-extensions --vsix_file",
-    "run-tests": "extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 out/*.test.js"
+    "run-tests": "extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 out/*.test.js",
+    "test:unpack": "mocha out/unpack.spec.js"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
