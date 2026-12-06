@@ -3,10 +3,8 @@ import * as assert from 'assert';
 // You can import and use all API from the 'vscode' module
 // as well as import your extension to test it
 import * as vscode from 'vscode';
-import { colorCodeFromHsl } from '../../colors';
 
 const vsCodeGlobal = vscode.ConfigurationTarget.Global as vscode.ConfigurationTarget;
-const vsCodeWorkspace = vscode.ConfigurationTarget.Workspace as vscode.ConfigurationTarget;
 const extensionName = "LineNumberDeco";
 
 suite('Extension Test Suite', () => {
