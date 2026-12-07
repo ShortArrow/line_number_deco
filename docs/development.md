@@ -62,7 +62,7 @@ The `ui-test/` harness drives a real VS Code desktop with vscode-extension-teste
 
 1. Package the extension from the repository root with `pnpm exec vsce package --no-dependencies`. A `.vsix` appears in the root.
 2. Install and compile the harness: `cd ui-test`, `pnpm install`, `pnpm run compile`. TypeScript from `ui-test/src/` lands in `ui-test/out/`.
-3. Download the driven editor: `pnpm exec extest get-vscode --storage .resources --code_version 1.135.0` and `pnpm exec extest get-chromedriver --storage .resources --code_version 1.135.0`. Both land in `ui-test/.resources/`. ExTester 8.25 supports VS Code up to 1.135.0, and a newer stable fails on locators it does not know.
+3. Download the driven editor: `pnpm exec extest get-vscode --storage .resources --code_version 1.135.0` and `pnpm exec extest get-chromedriver --storage .resources --code_version 1.135.0`. Both land in `ui-test/.resources/`. ExTester 8.27 supports VS Code 1.135.0 to 1.137.0, and a newer stable fails on locators it does not know.
 4. Install the packaged extension into the throwaway instance: `pnpm run install-vsix ../line-number-deco-<version>.vsix`. It goes to `ui-test/.test-extensions/`, never to your own VS Code.
 5. Run the clicks with `pnpm run run-tests`, under `xvfb-run -a` on Linux.
 

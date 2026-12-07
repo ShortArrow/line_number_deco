@@ -7,15 +7,16 @@
   "scripts": {
     "compile": "tsc -p ./",
     "install-vsix": "extest install-vsix --storage .resources --extensions_dir .test-extensions --vsix_file",
-    "run-tests": "extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 out/*.test.js"
+    "run-tests": "extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 out/*.test.js",
+    "test:unpack": "mocha out/unpack.spec.js"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
     "@types/node": "^22.0.0",
     "@types/selenium-webdriver": "^4.35.6",
     "mocha": "^12.0.3",
-    "selenium-webdriver": "^4.48.0",
+    "selenium-webdriver": "^4.54.0",
     "typescript": "^5.6.0",
-    "vscode-extension-tester": "^8.25.0"
+    "vscode-extension-tester": "~8.27.0"
   }
 }
