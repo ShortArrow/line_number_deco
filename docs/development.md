@@ -66,7 +66,7 @@ The `ui-test/` harness drives a real VS Code desktop with vscode-extension-teste
 4. Install the packaged extension into the throwaway instance: `pnpm run install-vsix ../line-number-deco-<version>.vsix`. It goes to `ui-test/.test-extensions/`, never to your own VS Code.
 5. Run the clicks with `pnpm run run-tests`, under `xvfb-run -a` on Linux.
 
-`.github/workflows/ui-test.yml` does the same on every pull request against `main`. It retries the click step once, because a webview iframe can arrive a frame late, and it uploads `ui-test/.resources/screenshots` on failure.
+`.github/workflows/ui-test.yml` does the same on every pull request against `main` and on every push to it. It retries the click step once, because a webview iframe can arrive a frame late, and it uploads `ui-test/.resources/screenshots` on failure.
 
 ## Smoke-test a packaged VSIX
 
