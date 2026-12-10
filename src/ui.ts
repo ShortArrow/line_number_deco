@@ -18,14 +18,14 @@ export type ColorSetting =
 const vsCodeGlobal = vscode.ConfigurationTarget
   .Global as vscode.ConfigurationTarget;
 
-export async function updateUserConfig(key: string, set: any) {
+export async function updateUserConfig(key: string, value: unknown) {
   const extensionConfigs = vscode.workspace.getConfiguration(nameOfExtension);
-  await extensionConfigs.update(key, set, vsCodeGlobal);
+  await extensionConfigs.update(key, value, vsCodeGlobal);
 }
 
-export async function updateWorkspaceConfig(key: string, set: any) {
+export async function updateWorkspaceConfig(key: string, value: unknown) {
   const extensionConfigs = vscode.workspace.getConfiguration(nameOfExtension);
-  await extensionConfigs.update(key, set);
+  await extensionConfigs.update(key, value);
 }
 
 /**
