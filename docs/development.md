@@ -8,9 +8,7 @@ Everything below runs from a clone of the repository. The extension source is `s
 | --- | --- | --- |
 | pnpm | 11.22.0 | `packageManager` in every `package.json` |
 | Node.js | 22 | the extension: build, unit tests, packaging, release |
-| Node.js | 22 or 25, never 26 | the `ui-test/` harness (CI runs it on 22, local runs are proven on 25) |
-
-Node 26 breaks the `ui-test/` harness: ExTester unpacks the VS Code download through extract-zip 2.0.1, whose unpack promise never settles there, so the run stalls with a truncated VS Code tree.
+| Node.js | 22 or 25 | the `ui-test/` harness (CI runs it on 22, local runs are proven on 25) |
 
 Install the root dependencies with `pnpm install`. Each harness is installed separately from its own directory.
 
