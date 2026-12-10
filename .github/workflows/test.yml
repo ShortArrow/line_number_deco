@@ -3,9 +3,15 @@ name: Test
 # Runs the unit tests and lint on every pull request, on the same three OSes
 # the release tests on, so a change that breaks them on one platform fails
 # here instead of in the release workflow after the tag is pushed.
+#
+# It runs again on every push to main. A pull request's run tests it merged
+# into main as main was at that moment; main can move before the merge, and
+# only the push run tests what the merge left there.
 
 on:
   pull_request:
+    branches: [main]
+  push:
     branches: [main]
   workflow_dispatch:
 
