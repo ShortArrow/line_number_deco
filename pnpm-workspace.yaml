@@ -21,3 +21,6 @@ overrides:
   minimatch: ^11.0.7
   glob: ^14.0.3
   rimraf@^3: ^5.0.10
+  # cheerio 1.2.0, which vsce reads the README with, asks for css-what ^6.1.0;
+  # the fix for GHSA-4x64-245j-54h4 is only in 8.1.0.
+  css-what: ^8.1.0
