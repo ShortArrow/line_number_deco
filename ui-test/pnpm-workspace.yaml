@@ -22,3 +22,6 @@ overrides:
   # vscode-extension-tester 8.27, the last release for VS Code 1.135, asks for
   # tar ^7.5.22; all but one of tar 7.5.22's advisories are fixed only in 8.
   tar: ^8.0.2
+  # cheerio 1.2.0, which vsce reads the README with, asks for css-what ^6.1.0;
+  # the fix for GHSA-4x64-245j-54h4 is only in 8.1.0.
+  css-what: ^8.1.0
