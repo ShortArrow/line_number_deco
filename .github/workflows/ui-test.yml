@@ -11,9 +11,14 @@ name: UI Test
 # display: Linux runs it under xvfb, while the Windows and macOS runners have a
 # desktop of their own. The VSIX built here is the artifact under test,
 # installed into a throwaway VS Code instance rather than the runner's.
+#
+# It runs again on every push to main, for the reason test.yml gives: only
+# that run clicks the panel of what a merge left on main.
 
 on:
   pull_request:
+    branches: [main]
+  push:
     branches: [main]
   workflow_dispatch:
 

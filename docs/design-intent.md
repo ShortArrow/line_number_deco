@@ -26,7 +26,7 @@ A tag with a suffix is a rehearsal: it reuses the base version on purpose, its G
 
 ## Pull requests click the settings panel in a real VS Code
 
-The unit tests mock the webview and assert on the functions behind it, so a click that a state message overwrites a moment later passes them, and the smoke test only proves that the extension activates. Click semantics, message ordering, iframe timing and what the editor actually paints exist only in a running VS Code. `ui-test/` drives a real VS Code desktop with vscode-extension-tester on every pull request to `main`, on Linux, Windows and macOS, because a release ships to all three.
+The unit tests mock the webview and assert on the functions behind it, so a click that a state message overwrites a moment later passes them, and the smoke test only proves that the extension activates. Click semantics, message ordering, iframe timing and what the editor actually paints exist only in a running VS Code. `ui-test/` drives a real VS Code desktop with vscode-extension-tester on every pull request to `main` and on every push to it, on Linux, Windows and macOS, because a release ships to all three.
 
 VS Code is pinned to the newest version the installed vscode-extension-tester supports, because a newer one downloads without complaint and then fails on locators the tester does not know. Linux needs `xvfb-run` for a display; the Windows and macOS runners have a desktop of their own. A failing run is retried once, because a webview can be a frame late; two consecutive failures count as a real one.
 
