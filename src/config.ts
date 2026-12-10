@@ -28,14 +28,6 @@ export const settingDefaults = {
 
 export type Setting = keyof typeof settingDefaults;
 
-/**
- * get is dark theme
- * @returns if dark theme, return true
- */
-function getIsDark() {
-  return vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.Dark;
-}
-
 export function getConfig<K extends Setting>(key: K) {
   const config = vscode.workspace.getConfiguration(nameOfExtension);
   return config.get(key, settingDefaults[key]);
