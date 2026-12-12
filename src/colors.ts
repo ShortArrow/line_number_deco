@@ -66,9 +66,9 @@ export function hslFromRgb(r: number, g: number, b: number): number[] {
 
 /**
  * Hsl to #?????? formatted string translation helper function
- * @param h hue
- * @param s saturation
- * @param l luminescence
+ * @param h hue in degrees (0 to 360)
+ * @param s saturation (0 to 1)
+ * @param l lightness (0 to 1)
  * @returns #?????? formatted string
  */
 export function colorCodeFromHsl(h: number, s: number, l: number): string {
@@ -78,10 +78,10 @@ export function colorCodeFromHsl(h: number, s: number, l: number): string {
 
 /**
  * Hsl to rgb translation helper function
- * @param h hue
- * @param s saturation
- * @param l luminescence
- * @returns HSL value array [h, s, l]
+ * @param h hue in degrees (0 to 360)
+ * @param s saturation (0 to 1)
+ * @param l lightness (0 to 1)
+ * @returns RGB value array [r, g, b], each 0 to 255
  */
 export function rgbFromHsl(h: number, s: number, l: number): [number, number, number] {
   const c = (1 - Math.abs(2 * l - 1)) * s;
