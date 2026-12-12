@@ -21,9 +21,12 @@ describe('Test the value a native color input can hold', () => {
     assert.strictEqual(pickerColor('#A1b2C3'), '#A1b2C3');
   });
 
-  it('Must fall back to black for an empty value, an alpha hex or a css name', () => {
-    assert.strictEqual(pickerColor(''), '#000000');
+  it('Must show an alpha hex without its alpha', () => {
     assert.strictEqual(pickerColor('#a1b2c3d4'), '#a1b2c3');
+  });
+
+  it('Must fall back to black for an empty value or a css name', () => {
+    assert.strictEqual(pickerColor(''), '#000000');
     assert.strictEqual(pickerColor('red'), '#000000');
   });
 });
@@ -40,4 +43,12 @@ describe('Test the color a row Apply writes from its hex field', () => {
       assert.strictEqual(colorToApply(value), value);
     });
   }
+
+  it('Must write a hex typed with spaces around it without the spaces', () => {
+    assert.strictEqual(colorToApply('  #a1b2c3\t'), '#a1b2c3');
+  });
+
+  it('Must write nothing for a field holding only spaces', () => {
+    assert.strictEqual(colorToApply('   '), undefined);
+  });
 });
