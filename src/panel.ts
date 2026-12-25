@@ -206,7 +206,11 @@ export async function handlePanelMessage(
     deps.postState();
     return;
   }
+  const isPanelScope = (scope: unknown) => scope === "user" || scope === "workspace";
   if (panelMessage.type === "applyAll") {
+    if (!isPanelScope(panelMessage.scope)) {
+      return;
+    }
     const keys = getPendingPreviews()
       .map((entry) => entry.key)
       .filter(isPanelKey);
@@ -231,7 +235,7 @@ export async function handlePanelMessage(
     return;
   }
   if (panelMessage.type === "apply" || panelMessage.type === "applyToggle") {
-    if (!isPanelKey(panelMessage.key)) {
+    if (!isPanelKey(panelMessage.key) || !isPanelScope(panelMessage.scope)) {
       return;
     }
     await saveStaged([panelMessage.key], panelMessage.scope, deps);
@@ -261,7 +265,7 @@ export async function handlePanelMessage(
     deps.postState();
     return;
   }
-  if (!deps.isColorKey(panelMessage.key)) {
+  if (!deps.isColorKey(panelMessage.key) || typeof panelMessage.value !== "string") {
     return;
   }
   setPreviewColor(panelMessage.key, panelMessage.value);
