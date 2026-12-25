@@ -25,3 +25,6 @@ overrides:
   # cheerio 1.2.0, which vsce reads the README with, asks for css-what ^6.1.0;
   # the fix for GHSA-4x64-245j-54h4 is only in 8.1.0.
   css-what: ^8.1.0
+  # cacheable-request 13 asks for http-cache-semantics ^4.2.0, which still
+  # admits the release below the 4.3.0 fix.
+  http-cache-semantics: ^4.3.0
