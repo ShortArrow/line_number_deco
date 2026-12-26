@@ -18,7 +18,7 @@ import {
   setPreviewColor,
   setPreviewToggle,
 } from "./preview";
-import { updateUserConfig, updateWorkspaceConfig } from "./ui";
+import { writeSetting } from "./ui";
 
 const viewId = "lineNumberDeco.settings";
 
@@ -375,11 +375,7 @@ export async function savePanelSetting(key: string, value: string | boolean, sco
       .update(select.name, value, target);
     return;
   }
-  if (scope === "user") {
-    await updateUserConfig(key, value);
-  } else {
-    await updateWorkspaceConfig(key, value);
-  }
+  await writeSetting(key, value, scope === "user" ? "user" : "workspace");
 }
 
 /**
