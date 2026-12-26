@@ -1,4 +1,5 @@
 import { shiftHue, withMinimumContrast } from "./colors";
+import { isHexColor } from "./hexColor";
 
 /**
  * A color the editor can paint a line number with.
@@ -152,9 +153,19 @@ export function rainbowBackgroundOf(kind: number): string {
   }
 }
 
-/** One rainbow step, held to the minimum contrast when one is set. */
+/** The center the rainbow is painted from when the setting holds nothing that reads as a color. */
+export const defaultCenterColorOfRainbow = "#0000ff";
+
+/**
+ * One rainbow step, held to the minimum contrast when one is set.
+ *
+ * The center is whatever the settings file or a staged value holds, so it is
+ * read as a color only when it is #rrggbb or #rrggbbaa; anything else paints
+ * the rainbow of the default center instead of a color no editor can draw.
+ */
 function rainbowColor(distance: number, settings: DecorationSettings): string {
-  const color = shiftHue(settings.centerColorOfRainbow, distance);
+  const center = isHexColor(settings.centerColorOfRainbow) ? settings.centerColorOfRainbow : defaultCenterColorOfRainbow;
+  const color = shiftHue(center, distance);
   const contrast = settings.rainbowContrast;
   return contrast === undefined ? color : withMinimumContrast(color, contrast.background, contrast.ratio);
 }
