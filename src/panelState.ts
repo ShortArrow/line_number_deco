@@ -214,7 +214,8 @@ export function displayForScope<T extends string | boolean>(
 ): ScopedDisplay<T> {
   const saved = savedForScope(scope, values);
   const staged = pending[key];
-  if (staged !== undefined && typeof staged === typeOfSetting(values)) {
+  const family = typeOfSetting(values);
+  if (staged !== undefined && (family === undefined || typeof staged === family)) {
     return { value: staged as T, source: saved.source, pending: true };
   }
   return { value: saved.value, source: saved.source, pending: false };
