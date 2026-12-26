@@ -269,8 +269,8 @@ document.querySelectorAll("[data-select-for]").forEach((element) => {
     const value = segment.dataset.value;
     markSelected(key, value);
     markPending(key, true);
-    // Nothing is rendered in the editor: VS Code draws these numbers itself,
-    // so the panel can only stage the value and wait for a real write.
+    // Staged only. The extension repaints a select it draws itself; the
+    // editor's own line numbers are VS Code's, and wait for a real write.
     postStaged("preview", key, value as string);
   });
 });

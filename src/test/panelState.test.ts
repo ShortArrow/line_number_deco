@@ -233,6 +233,7 @@ describe('Test edits the extension has not acknowledged yet', () => {
   it('A7 Must read nothing acknowledged from another instance, or from no acknowledgement', () => {
     assert.strictEqual(acknowledgedSeq({ instance: 'old', seq: 70 }, 'i1'), 0);
     assert.strictEqual(acknowledgedSeq(undefined, 'i1'), 0);
+    assert.strictEqual(acknowledgedSeq(null, 'i1'), 0);
     assert.strictEqual(acknowledgedSeq({ instance: 'i1', seq: 'x' }, 'i1'), 0);
   });
 });
