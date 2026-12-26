@@ -353,6 +353,36 @@ let resolvedHtml: string | undefined;
 let resolvedView: vscode.WebviewView | undefined;
 
 /**
+ * Save one setting where the scope radio points.
+ *
+ * A select row is written to the section it names, which for the editor's
+ * own setting is not this extension's: routing it through the extension's
+ * own section would silently create a key nothing reads.
+ *
+ * @param key the key a row carries: a setting of this extension, or a select's full key
+ * @param value the value to write
+ * @param scope "user" for the user's settings, anything else for the workspace's
+ */
+export async function savePanelSetting(key: string, value: string | boolean, scope: string) {
+  const target =
+    scope === "user"
+      ? vscode.ConfigurationTarget.Global
+      : vscode.ConfigurationTarget.Workspace;
+  const select = selectOf(key);
+  if (select) {
+    await vscode.workspace
+      .getConfiguration(select.section)
+      .update(select.name, value, target);
+    return;
+  }
+  if (scope === "user") {
+    await updateUserConfig(key, value);
+  } else {
+    await updateWorkspaceConfig(key, value);
+  }
+}
+
+/**
  * The html set at the most recent resolveWebviewView, or undefined when the
  * view has never resolved. A test hook: the integration suite focuses the
  * view and asserts the panel really rendered inside VS Code.
@@ -478,31 +508,6 @@ class ColorPanelProvider implements vscode.WebviewViewProvider {
     });
   }
 
-  /**
-   * Save one setting where the scope radio points.
-   *
-   * A select row is written to the section it names, which for the editor's
-   * own setting is not this extension's: routing it through the extension's
-   * own section would silently create a key nothing reads.
-   */
-  private async save(key: string, value: string | boolean, scope: string) {
-    const target =
-      scope === "user"
-        ? vscode.ConfigurationTarget.Global
-        : vscode.ConfigurationTarget.Workspace;
-    const select = selectOf(key);
-    if (select) {
-      await vscode.workspace
-        .getConfiguration(select.section)
-        .update(select.name, value, target);
-      return;
-    }
-    if (scope === "user") {
-      await updateUserConfig(key, value);
-    } else {
-      await updateWorkspaceConfig(key, value);
-    }
-  }
 
   /**
    * Handle one message, then answer it with a state message carrying its
@@ -517,7 +522,7 @@ class ColorPanelProvider implements vscode.WebviewViewProvider {
       isSelectKey: isKnownSelect,
       isValidSelectValue: isKnownSelectValue,
       drawsItself: isDrawnByEditor,
-      save: (key, value, scope) => this.save(key, value, scope),
+      save: savePanelSetting,
       refresh: () => this.refresh(),
       postState: () => {
         answer = true;

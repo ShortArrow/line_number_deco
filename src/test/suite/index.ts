@@ -2,7 +2,12 @@ import * as path from 'path';
 import * as Mocha from 'mocha';
 import { globSync } from 'glob';
 
-export function run(): Promise<void> {
+/**
+ * Run the test files under out/test that a pattern matches.
+ * @param pattern a glob relative to out/test
+ * @param ignore a glob of files the pattern matches that this run leaves out
+ */
+export function runFiles(pattern: string, ignore?: string): Promise<void> {
 	// Create the mocha test
 	// Several tests poll the running editor for up to 5 s (a view resolving,
 	// a setting reaching disk); mocha's 2 s default killed them first on the
@@ -16,7 +21,7 @@ export function run(): Promise<void> {
 	const testsRoot = path.resolve(__dirname, '..');
 
 	return new Promise((c, e) => {
-		const files = globSync('**/**.test.js', { cwd: testsRoot });
+		const files = globSync(pattern, { cwd: testsRoot, ignore });
 
 		// Add files to the test suite
 		files.forEach(f => mocha.addFile(path.resolve(testsRoot, f)));
@@ -35,4 +40,9 @@ export function run(): Promise<void> {
 			e(err);
 		}
 	});
+}
+
+/** Every test except those that need a folder open, which run in their own window. */
+export function run(): Promise<void> {
+	return runFiles('**/**.test.js', 'workspace/**');
 }
