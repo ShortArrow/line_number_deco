@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { beforeEach, describe, it } from 'mocha';
-import { PanelMessageDeps, handlePanelMessage } from '../panel';
+import { PanelMessageDeps, acknowledgementOf, handlePanelMessage, isQuietPreview } from '../panel';
 import {
   PendingPreview,
   clearAllPreviews,
@@ -328,4 +328,41 @@ describe('Test panel message handling', () => {
     assert.strictEqual(getPreviewColor('centerColorOfRainbow'), '#123456');
     assert.deepStrictEqual(saves, []);
   });
+});
+
+describe('Test what a webview message acknowledges', () => {
+  it('Must read the instance and the number a message carries, and nothing else of it', () => {
+    assert.deepStrictEqual(
+      acknowledgementOf({ type: 'apply', key: 'foreground', instance: 'i1', seq: 3 }),
+      { instance: 'i1', seq: 3 }
+    );
+  });
+
+  for (const message of [
+    undefined,
+    null,
+    'i1',
+    { instance: 'i1' },
+    { seq: 3 },
+    { instance: 1, seq: 3 },
+    { instance: 'i1', seq: '3' },
+  ]) {
+    it(`Must read no acknowledgement from ${JSON.stringify(message)}`, () => {
+      assert.strictEqual(acknowledgementOf(message), undefined);
+    });
+  }
+});
+
+describe('Test which messages are answered with a state', () => {
+  for (const type of ['preview', 'previewToggle']) {
+    it(`Must leave a ${type} message unanswered`, () => {
+      assert.strictEqual(isQuietPreview({ type, key: 'foreground', value: '#123456' }), true);
+    });
+  }
+
+  for (const message of [{ type: 'apply' }, { type: 'ready' }, { type: 'resetRow' }, {}, undefined, null]) {
+    it(`Must answer ${JSON.stringify(message)}`, () => {
+      assert.strictEqual(isQuietPreview(message), false);
+    });
+  }
 });
