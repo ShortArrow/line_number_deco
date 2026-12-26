@@ -43,7 +43,7 @@ The panel's enable switches and colors are also palette commands, named on one p
 - `LineNumberDeco: Enable rainbow for workspace`
 - `LineNumberDeco: Toggle settings panel`
 
-Pulse diagnostics, Rainbow minimum contrast and Built-in line numbers have no command: set them in the panel or in `settings.json`.
+Pulse diagnostics, Rainbow minimum contrast and Built-in line numbers have no command: set them in the panel or in `settings.json`. The first two are `LineNumberDeco.pulseDiagnostics` and `LineNumberDeco.rainbowMinimumContrast`; Built-in line numbers is the editor's own `editor.lineNumbers`.
 
 The ids matter only for keybindings and `init.lua`; every id and title is in [docs/commands.md](docs/commands.md).
 
