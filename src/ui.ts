@@ -81,7 +81,7 @@ export async function promptForColor(
     placeHolder: preValue,
   };
   const result = (await io.ask(options)) || preValue;
-  if (result === preValue || result === "") {
+  if (result === preValue) {
     return;
   }
   await updateSetting(key, result, scope);
