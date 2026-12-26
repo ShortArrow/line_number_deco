@@ -1,7 +1,7 @@
 /**
  * shift hue of color code
  * @param colorCode color code (e.g. #ffffff)
- * @param shift shift value (0～11)
+ * @param shift steps around the hue circle, 16 to a full turn; any number, and a negative one turns the other way
  * @returns shifted color code (e.g. #ffffff)
  */
 export function shiftHue(colorCode: string, shift: number) {
