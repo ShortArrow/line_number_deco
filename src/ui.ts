@@ -25,7 +25,7 @@ export async function updateUserConfig(key: string, value: unknown) {
 
 export async function updateWorkspaceConfig(key: string, value: unknown) {
   const extensionConfigs = vscode.workspace.getConfiguration(nameOfExtension);
-  await extensionConfigs.update(key, value, vsCodeGlobal);
+  await extensionConfigs.update(key, value);
 }
 
 /**
