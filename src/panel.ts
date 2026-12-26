@@ -367,7 +367,7 @@ export async function savePanelSetting(key: string, value: string | boolean, sco
   const target =
     scope === "user"
       ? vscode.ConfigurationTarget.Global
-      : vscode.ConfigurationTarget.Workspace;
+      : vscode.ConfigurationTarget.Global;
   const select = selectOf(key);
   if (select) {
     await vscode.workspace
