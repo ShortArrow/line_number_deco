@@ -553,6 +553,30 @@ describe('Test theme colors behind empty color rows', () => {
   });
 });
 
+describe('Test the markup a browser and a screen reader are told about', () => {
+  const html = renderPanelHtml(toggles, sel, rows, 'n0nce', 'vscode-resource:', true);
+
+  it('Must open the document in standards mode', () => {
+    assert.ok(html.startsWith('<!DOCTYPE html>'), html.slice(0, 20));
+  });
+
+  it('Must keep the spell checker off every hex field', () => {
+    const fields = markupOf(html).match(/<input type="text" class="hex"[^>]*>/g) ?? [];
+    assert.strictEqual(fields.length, rows.length);
+    for (const field of fields) {
+      assert.ok(/\sspellcheck="false"/.test(field), field);
+    }
+  });
+
+  it('Must hide every drawn glyph from a screen reader and from the tab order', () => {
+    const glyphs = markupOf(html).match(/<svg\b[^>]*>/g) ?? [];
+    assert.ok(glyphs.length > 0, 'no glyph is drawn');
+    for (const glyph of glyphs) {
+      assert.ok(/\saria-hidden="true"/.test(glyph) && /\sfocusable="false"/.test(glyph), glyph);
+    }
+  });
+});
+
 describe('Test the panel weighs its buttons like VS Code', () => {
   const html = markupOf(renderPanelHtml(toggles, sel, rows, 'n0nce', 'vscode-resource:', true));
   const buttons = html.match(/<button\b[^>]*>/g) ?? [];
