@@ -146,12 +146,14 @@ export function editorVisibleLineIndexes(editor: vscode.TextEditor): number[] {
  * @param editor
  * @param decorationType
  * @param diagnosticOpacity where error and warning lines are in their pulse, or undefined while nothing pulses
+ * @param marks the document's diagnostic marks when the caller has just read them; read here otherwise
  * @returns the decorations handed to the editor, none when there is no editor
  */
 export function updateRelativeLineNumbers(
   editor: vscode.TextEditor | undefined,
   decorationType: vscode.TextEditorDecorationType,
-  diagnosticOpacity?: number
+  diagnosticOpacity?: number,
+  marks?: ReadonlyMap<number, DiagnosticMark>
 ): vscode.DecorationOptions[] {
   if (!editor) {
     return [];
@@ -159,7 +161,7 @@ export function updateRelativeLineNumbers(
   const document = editor.document;
   const labelWidth = document.lineCount.toString().length;
   const lineIndexes = editorVisibleLineIndexes(editor);
-  const diagnosticMarks = readDiagnosticMarks(document.uri);
+  const diagnosticMarks = marks ?? readDiagnosticMarks(document.uri);
   const specs = buildLineDecorationSpecs(lineIndexes, readDecorationSettings(editor, diagnosticOpacity), diagnosticMarks);
   const decorations = toDecorationOptions(specs, document, labelWidth);
   editor.setDecorations(decorationType, decorations);

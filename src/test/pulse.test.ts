@@ -3,7 +3,7 @@ import { describe, it } from 'mocha';
 import * as vscode from 'vscode';
 import { toDecorationOptions } from '../core';
 import { buildLineDecorationSpecs, DecorationSettings, DiagnosticMark } from '../decorations';
-import { isPulseActive, PULSE_PERIOD_MS, pulseOpacity } from '../pulse';
+import { EditorPainter, isPulseActive, paintEditor, paintPulsingEditors, PULSE_PERIOD_MS, pulseOpacity } from '../pulse';
 
 // Issue #97: error and warning line numbers breathe slowly when asked to,
 // never fast enough to count as a flash, and not at all under reduced motion.
@@ -132,5 +132,54 @@ describe('Test the opacity reaching the editor', () => {
 
   it('Must draw a number with no opacity exactly as before the pulse existed', async () => {
     assert.strictEqual(await styleOf(undefined), 'box-sizing: border-box; text-align: right; padding-right: 1em;');
+  });
+});
+
+describe('Test what a pulse frame reads and draws', () => {
+  /** Editors named by a string, each with the marks its document carries, and a record of what was asked. */
+  function recording(marksOf: { [editor: string]: Set<number> }) {
+    const reads: string[] = [];
+    const draws: { editor: string; marks: Set<number> }[] = [];
+    const painter: EditorPainter<string, Set<number>> = {
+      readMarks: (editor) => {
+        reads.push(editor);
+        return marksOf[editor];
+      },
+      draw: (editor, marks) => {
+        draws.push({ editor, marks });
+      },
+    };
+    return { painter, reads, draws };
+  }
+
+  it('Must read the marks of each editor once in a frame', () => {
+    const marked = new Set([3]);
+    const { painter, reads } = recording({ marked: marked, other: new Set([7, 8]), clean: new Set() });
+    paintPulsingEditors(['marked', 'clean', 'other'], painter);
+    assert.deepStrictEqual(reads, ['marked', 'clean', 'other']);
+  });
+
+  it('Must draw only the editors with a mark, each from the marks the frame read', () => {
+    const marked = new Set([3]);
+    const other = new Set([7, 8]);
+    const { painter, draws } = recording({ marked, other, clean: new Set() });
+    paintPulsingEditors(['marked', 'clean', 'other'], painter);
+    assert.deepStrictEqual(draws.map((draw) => draw.editor), ['marked', 'other']);
+    assert.strictEqual(draws[0].marks, marked);
+    assert.strictEqual(draws[1].marks, other);
+  });
+
+  it('Must draw nothing in a frame where no editor has a mark', () => {
+    const { painter, draws } = recording({ clean: new Set() });
+    paintPulsingEditors(['clean'], painter);
+    assert.deepStrictEqual(draws, []);
+  });
+
+  it('Must redraw one editor from one read of its marks', () => {
+    const marked = new Set([3]);
+    const { painter, reads, draws } = recording({ marked });
+    paintEditor('marked', painter);
+    assert.deepStrictEqual(reads, ['marked']);
+    assert.deepStrictEqual(draws, [{ editor: 'marked', marks: marked }]);
   });
 });
