@@ -28,32 +28,42 @@ export const settingDefaults = {
 
 export type Setting = keyof typeof settingDefaults;
 
+/** The settings whose value is of one type. */
+type SettingOf<T> = {
+  [K in Setting]: (typeof settingDefaults)[K] extends T ? K : never;
+}[Setting];
+
 export function getConfig<K extends Setting>(key: K) {
   const config = vscode.workspace.getConfiguration(nameOfExtension);
   return config.get(key, settingDefaults[key]);
 }
 
-export function getInactiveLineNumberColor() {
-  const preview = getPreviewColor("foreground");
+/**
+ * A color as the editors draw it: the one the panel is staging, else the saved
+ * one, else the theme's.
+ * @param key the color setting
+ * @param themeColor the theme color an empty setting leaves in force
+ */
+function colorOrThemeColor(key: SettingOf<string>, themeColor: string) {
+  const preview = getPreviewColor(key);
   if (preview !== undefined) {
     return preview;
   }
-  const config = getConfig("foreground");
-  return config !== ""
-    ? config
-    : new vscode.ThemeColor("LineNumberDeco.foreground");
+  const config = getConfig(key);
+  return config !== "" ? config : new vscode.ThemeColor(themeColor);
+}
+
+/** A switch as the editors draw it: the state the panel is staging, else the saved one. */
+function stagedOrSaved(key: SettingOf<boolean>) {
+  return getPreviewToggle(key) ?? getConfig(key);
+}
+
+export function getInactiveLineNumberColor() {
+  return colorOrThemeColor("foreground", "LineNumberDeco.foreground");
 }
 
 export function getActiveLineNumberColor() {
-  const preview = getPreviewColor("activeForeground");
-  if (preview !== undefined) {
-    return preview;
-  }
-  const config = getConfig("activeForeground");
-
-  return config !== ""
-    ? config
-    : new vscode.ThemeColor("LineNumberDeco.activeForeground");
+  return colorOrThemeColor("activeForeground", "LineNumberDeco.activeForeground");
 }
 
 export function getColorAtCenterOfRainbow() {
@@ -64,10 +74,7 @@ export function getColorAtCenterOfRainbow() {
 }
 
 export function getEnableRainbow() {
-  return (
-    getPreviewToggle("enableRainbow") ??
-    getConfig("enableRainbow")
-  );
+  return stagedOrSaved("enableRainbow");
 }
 
 /**
@@ -82,71 +89,35 @@ export function getRainbowMinimumContrast() {
 }
 
 export function getEnableRepeatingDigits() {
-  return (
-    getPreviewToggle("enableRepeatingDigits") ??
-    getConfig("enableRepeatingDigits")
-  );
+  return stagedOrSaved("enableRepeatingDigits");
 }
 
 export function getRepeatingDigitsLineNumberColor() {
-  const preview = getPreviewColor("foregroundColorOfRepeatingDigits");
-  if (preview !== undefined) {
-    return preview;
-  }
-  const config = getConfig("foregroundColorOfRepeatingDigits");
-  return config !== ""
-    ? config
-    : new vscode.ThemeColor("LineNumberDeco.repeatingDigitsForeground");
+  return colorOrThemeColor("foregroundColorOfRepeatingDigits", "LineNumberDeco.repeatingDigitsForeground");
 }
 
 export function getEnableSequentialDigits() {
-  return (
-    getPreviewToggle("enableSequentialDigits") ??
-    getConfig("enableSequentialDigits")
-  );
+  return stagedOrSaved("enableSequentialDigits");
 }
 
 export function getSequentialDigitsLineNumberColor() {
-  const preview = getPreviewColor("foregroundColorOfSequentialDigits");
-  if (preview !== undefined) {
-    return preview;
-  }
-  const config = getConfig("foregroundColorOfSequentialDigits");
-  return config !== ""
-    ? config
-    : new vscode.ThemeColor("LineNumberDeco.sequentialDigitsForeground");
+  return colorOrThemeColor("foregroundColorOfSequentialDigits", "LineNumberDeco.sequentialDigitsForeground");
 }
 
 export function getEnableMultiplesOfFive() {
-  return (
-    getPreviewToggle("enableMultiplesOfFive") ??
-    getConfig("enableMultiplesOfFive")
-  );
+  return stagedOrSaved("enableMultiplesOfFive");
 }
 
 export function getMultiplesOfFiveLineNumberColor() {
-  const preview = getPreviewColor("foregroundColorOfMultiplesOfFive");
-  if (preview !== undefined) {
-    return preview;
-  }
-  const config = getConfig("foregroundColorOfMultiplesOfFive");
-  return config !== ""
-    ? config
-    : new vscode.ThemeColor("LineNumberDeco.multiplesOfFiveForeground");
+  return colorOrThemeColor("foregroundColorOfMultiplesOfFive", "LineNumberDeco.multiplesOfFiveForeground");
 }
 
 export function getEnableDiagnostics() {
-  return (
-    getPreviewToggle("enableDiagnostics") ??
-    getConfig("enableDiagnostics")
-  );
+  return stagedOrSaved("enableDiagnostics");
 }
 
 export function getPulseDiagnostics() {
-  return (
-    getPreviewToggle("pulseDiagnostics") ??
-    getConfig("pulseDiagnostics")
-  );
+  return stagedOrSaved("pulseDiagnostics");
 }
 
 /** VS Code's own `workbench.reduceMotion`: "on", "off" or "auto". */
@@ -155,30 +126,13 @@ export function getReduceMotion(): string {
 }
 
 export function getErrorLineNumberColor() {
-  const preview = getPreviewColor("errorForeground");
-  if (preview !== undefined) {
-    return preview;
-  }
-  const config = getConfig("errorForeground");
-  return config !== ""
-    ? config
-    : new vscode.ThemeColor("editorError.foreground");
+  return colorOrThemeColor("errorForeground", "editorError.foreground");
 }
 
 export function getWarningLineNumberColor() {
-  const preview = getPreviewColor("warningForeground");
-  if (preview !== undefined) {
-    return preview;
-  }
-  const config = getConfig("warningForeground");
-  return config !== ""
-    ? config
-    : new vscode.ThemeColor("editorWarning.foreground");
+  return colorOrThemeColor("warningForeground", "editorWarning.foreground");
 }
 
 export function getEnableRelativeLine() {
-  return (
-    getPreviewToggle("enableRelativeLine") ??
-    getConfig("enableRelativeLine")
-  );
+  return stagedOrSaved("enableRelativeLine");
 }
