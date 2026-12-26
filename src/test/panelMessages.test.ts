@@ -157,15 +157,56 @@ describe('Test panel message handling', () => {
     assert.strictEqual(counts.postState, 0);
   });
 
+  it('Must ignore a switch preview of a key the panel does not offer', async () => {
+    const { deps, counts } = recordingDeps();
+    await handlePanelMessage({ type: 'previewToggle', key: 'not.a.real.switch', value: true }, deps);
+    assert.deepStrictEqual(getPendingPreviews(), []);
+    assert.strictEqual(counts.refresh, 0);
+  });
+
+  it('Must stage nothing for a message of a type the panel does not send', async () => {
+    const { deps, counts } = recordingDeps();
+    await handlePanelMessage({ type: 'not a real type', key: 'foreground', value: '#123456' }, deps);
+    await handlePanelMessage({ type: 'not a real type', key: 'editor.lineNumbers', value: 'off' }, deps);
+    assert.deepStrictEqual(getPendingPreviews(), []);
+    assert.strictEqual(counts.refresh, 0);
+  });
+
   it('Must ignore a malformed message without throwing', async () => {
     const { deps, saves, counts } = recordingDeps();
     await handlePanelMessage({ type: 'toggle-ish garbage' }, deps);
     await handlePanelMessage(undefined, deps);
+    await handlePanelMessage(null, deps);
     await handlePanelMessage('not an object', deps);
     assert.deepStrictEqual(saves, []);
     assert.strictEqual(counts.refresh, 0);
     assert.strictEqual(counts.postState, 0);
   });
+
+  it('Must ignore a color preview whose value is not a string', async () => {
+    const { deps, counts } = recordingDeps();
+    for (const value of [{}, 7, null, undefined, true]) {
+      await handlePanelMessage({ type: 'preview', key: 'foreground', value }, deps);
+    }
+    assert.deepStrictEqual(getPendingPreviews(), []);
+    assert.strictEqual(counts.refresh, 0);
+    assert.strictEqual(counts.postState, 0);
+  });
+
+  for (const scope of ['invalid', '', undefined, 7]) {
+    it(`Must ignore an Apply to the scope ${JSON.stringify(scope)}, which the panel does not offer`, async () => {
+      const { deps, saves, counts } = recordingDeps();
+      setPreviewColor('foreground', '#123456');
+      setPreviewToggle('enableRainbow', false);
+      await handlePanelMessage({ type: 'apply', key: 'foreground', scope }, deps);
+      await handlePanelMessage({ type: 'applyToggle', key: 'enableRainbow', scope }, deps);
+      await handlePanelMessage({ type: 'applyAll', scope }, deps);
+      assert.deepStrictEqual(saves, []);
+      assert.strictEqual(getPreviewColor('foreground'), '#123456');
+      assert.strictEqual(getPreviewToggle('enableRainbow'), false);
+      assert.strictEqual(counts.postState, 0);
+    });
+  }
 
   it('Must stage a select without saving or repainting anything', async () => {
     const { deps, saves, counts } = recordingDeps();
