@@ -49,14 +49,20 @@ export function paintEditor<E, M>(editor: E, painter: EditorPainter<E, M>) {
   painter.draw(editor, painter.readMarks(editor));
 }
 
-/** Advance the pulse in the editors that have something to pulse. */
+/**
+ * Advance the pulse in the editors that have something to pulse.
+ *
+ * Each editor's marks are read once: the read that finds an editor has
+ * something to pulse is the one it is drawn from.
+ */
 export function paintPulsingEditors<E, M extends { size: number }>(
   editors: readonly E[],
   painter: EditorPainter<E, M>
 ) {
   for (const editor of editors) {
-    if (painter.readMarks(editor).size > 0) {
-      paintEditor(editor, painter);
+    const marks = painter.readMarks(editor);
+    if (marks.size > 0) {
+      painter.draw(editor, marks);
     }
   }
 }
