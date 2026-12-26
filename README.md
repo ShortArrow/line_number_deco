@@ -38,10 +38,12 @@ The color settings show a color picker when edited in `settings.json`.
 
 ## Commands
 
-Everything the panel does is also a palette command, named on one pattern: `LineNumberDeco: Enable/Disable <decoration> for workspace|for user` and `LineNumberDeco: Update color of <decoration> for workspace|for user`. For example:
+The panel's enable switches and colors are also palette commands, named on one pattern: `LineNumberDeco: Enable/Disable <decoration> for workspace|for user` and `LineNumberDeco: Update color of <decoration> for workspace|for user`. For example:
 
 - `LineNumberDeco: Enable rainbow for workspace`
 - `LineNumberDeco: Toggle settings panel`
+
+Pulse diagnostics, Rainbow minimum contrast and Built-in line numbers have no command: set them in the panel or in `settings.json`.
 
 The ids matter only for keybindings and `init.lua`; every id and title is in [docs/commands.md](docs/commands.md).
 
