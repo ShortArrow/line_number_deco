@@ -19,7 +19,11 @@ export interface LineDecorationSpec {
   opacity?: number;
 }
 
-/** Everything the computation reads, lifted out of the configuration. */
+/**
+ * Everything the computation reads besides the lines and their diagnostic
+ * marks: the settings, the cursor's line, the background of the theme's kind
+ * and the moment of the pulse.
+ */
 export interface DecorationSettings {
   enableRelativeLine: boolean;
   activeLineNumber: number;

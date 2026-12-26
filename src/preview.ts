@@ -34,7 +34,7 @@ export const clearPreviewColor = clearPreview;
 /**
  * Clear a key, but only while it still holds the value that was just written.
  *
- * A value staged again while the save was in flight is newer than the save,
+ * A different value staged while the save was in flight is newer than the save,
  * so it stays staged rather than being lost to the write that preceded it.
  *
  * @param key the configuration name that was saved

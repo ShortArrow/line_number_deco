@@ -60,7 +60,8 @@ const vsCodeIo: PromptIo = {
 /**
  * Ask for a color code and write it to a scope.
  *
- * The box shows the saved value, or the default when nothing is saved.
+ * The box shows the saved value, or the default when nothing or an empty
+ * value is saved.
  * Dismissing it, or entering nothing or that same value, neither writes nor
  * announces anything; a written color is announced once it has landed.
  *
