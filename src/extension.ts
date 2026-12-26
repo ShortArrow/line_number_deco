@@ -8,7 +8,8 @@ import {
   toggleSettingsPanel,
 } from "./panel";
 import { throttleTrailing } from "./throttle";
-import { isPulseActive, pulseOpacity } from "./pulse";
+import { EditorPainter, isPulseActive, paintEditor, paintPulsingEditors, pulseOpacity } from "./pulse";
+import { DiagnosticMark } from "./decorations";
 import { getEnableDiagnostics, getPulseDiagnostics, getReduceMotion, nameOfExtension } from "./config";
 import { LineNumberDeco } from "./generated/generated";
 
@@ -66,18 +67,16 @@ const painted = new vscode.EventEmitter<Paint>();
  */
 export const onDidPaint = painted.event;
 
-function paint(editor: vscode.TextEditor) {
-  const decorations = updateRelativeLineNumbers(editor, decorationType, diagnosticOpacityNow());
-  painted.fire({ editor, decorations });
-}
+const painter: EditorPainter<vscode.TextEditor, Map<number, DiagnosticMark>> = {
+  readMarks: (editor) => readDiagnosticMarks(editor.document.uri),
+  draw: (editor, marks) => {
+    const decorations = updateRelativeLineNumbers(editor, decorationType, diagnosticOpacityNow(), marks);
+    painted.fire({ editor, decorations });
+  },
+};
 
-/** Advance the pulse in the editors that have something to pulse. */
-function paintPulsingEditors() {
-  for (const editor of vscode.window.visibleTextEditors) {
-    if (readDiagnosticMarks(editor.document.uri).size > 0) {
-      paint(editor);
-    }
-  }
+function paint(editor: vscode.TextEditor) {
+  paintEditor(editor, painter);
 }
 
 function stopPulse() {
@@ -92,7 +91,7 @@ function syncPulse() {
   if (!(getEnableDiagnostics() && isPulseActive(getPulseDiagnostics(), getReduceMotion()))) {
     stopPulse();
   } else if (pulse === undefined) {
-    pulse = { startedAt: Date.now(), timer: setInterval(paintPulsingEditors, PULSE_FRAME_MS) };
+    pulse = { startedAt: Date.now(), timer: setInterval(() => paintPulsingEditors(vscode.window.visibleTextEditors, painter), PULSE_FRAME_MS) };
   }
 }
 
