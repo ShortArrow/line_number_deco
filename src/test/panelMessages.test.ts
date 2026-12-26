@@ -157,6 +157,21 @@ describe('Test panel message handling', () => {
     assert.strictEqual(counts.postState, 0);
   });
 
+  it('Must ignore a switch preview of a key the panel does not offer', async () => {
+    const { deps, counts } = recordingDeps();
+    await handlePanelMessage({ type: 'previewToggle', key: 'not.a.real.switch', value: true }, deps);
+    assert.deepStrictEqual(getPendingPreviews(), []);
+    assert.strictEqual(counts.refresh, 0);
+  });
+
+  it('Must stage nothing for a message of a type the panel does not send', async () => {
+    const { deps, counts } = recordingDeps();
+    await handlePanelMessage({ type: 'not a real type', key: 'foreground', value: '#123456' }, deps);
+    await handlePanelMessage({ type: 'not a real type', key: 'editor.lineNumbers', value: 'off' }, deps);
+    assert.deepStrictEqual(getPendingPreviews(), []);
+    assert.strictEqual(counts.refresh, 0);
+  });
+
   it('Must ignore a malformed message without throwing', async () => {
     const { deps, saves, counts } = recordingDeps();
     await handlePanelMessage({ type: 'toggle-ish garbage' }, deps);
