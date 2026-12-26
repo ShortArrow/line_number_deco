@@ -15,17 +15,21 @@ export type ColorSetting =
   | "errorForeground"
   | "warningForeground";
 
-const vsCodeGlobal = vscode.ConfigurationTarget
-  .Global as vscode.ConfigurationTarget;
-
-export async function updateUserConfig(key: string, value: unknown) {
-  const extensionConfigs = vscode.workspace.getConfiguration(nameOfExtension);
-  await extensionConfigs.update(key, value, vsCodeGlobal);
-}
-
-export async function updateWorkspaceConfig(key: string, value: unknown) {
-  const extensionConfigs = vscode.workspace.getConfiguration(nameOfExtension);
-  await extensionConfigs.update(key, value);
+/**
+ * Write a key of this extension's section to a scope.
+ *
+ * The workspace is written with no target named, which VS Code resolves to the
+ * Workspace settings for a setting that is not resource specific, as none of
+ * this extension's is.
+ *
+ * @param key the setting's name within the extension's section
+ * @param value the value to write, or undefined to remove the setting from the scope
+ * @param scope where to write it
+ */
+export async function writeSetting(key: string, value: unknown, scope: Scope) {
+  await vscode.workspace
+    .getConfiguration(nameOfExtension)
+    .update(key, value, scope === "user" ? vscode.ConfigurationTarget.Global : undefined);
 }
 
 /**
@@ -37,11 +41,7 @@ export async function updateSetting<K extends Setting>(
   value: (typeof settingDefaults)[K],
   scope: Scope
 ) {
-  if (scope === "user") {
-    await updateUserConfig(key, value);
-  } else {
-    await updateWorkspaceConfig(key, value);
-  }
+  await writeSetting(key, value, scope);
 }
 
 /** How a color prompt talks to the reader: VS Code's input box and notifications, or a test's stand-ins. */
