@@ -89,4 +89,26 @@ describe('Test leading-plus-trailing throttle', () => {
 
     assert.deepStrictEqual(calls, ['a', 'b', 'c']);
   });
+
+  it('Must arm one timer for a whole burst', () => {
+    const { host, advance } = fakeHost();
+    let armed = 0;
+    const counting = { ...host, setTimeout: (cb: () => void, ms: number) => { armed += 1; return host.setTimeout(cb, ms); } };
+    const calls: string[] = [];
+    const throttled = throttleTrailing((value: string) => { calls.push(value); }, 50, counting);
+
+    throttled('a');
+    advance(10);
+    throttled('b');
+    advance(20);
+    throttled('c');
+    advance(30);
+    throttled('d');
+
+    assert.strictEqual(armed, 1);
+
+    advance(50);
+
+    assert.deepStrictEqual(calls, ['a', 'd']);
+  });
 });
