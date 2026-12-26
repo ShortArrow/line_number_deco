@@ -47,7 +47,7 @@ export interface PanelToggle {
   values: ScopeValues<boolean>;
 }
 
-/** The scope a freshly opened panel shows, matching the checked radio. */
+/** The scope the rows are first rendered for; the first state message redraws them for the checked radio. */
 const initialScope: ScopeName = "workspace";
 
 /** The words a row uses to name where its value is written. */
@@ -211,6 +211,19 @@ function renderRow(row: PanelRow) {
 
 
 /**
+ * The scope radio. With no folder open there are no Workspace settings to
+ * write, so that radio is disabled, its label says why, and User is checked.
+ */
+function renderScopeRadios(hasWorkspace: boolean): string {
+  if (hasWorkspace) {
+    return `      <label><input type="radio" name="scope" value="workspace" checked /> Workspace</label>
+      <label><input type="radio" name="scope" value="user" /> User</label>`;
+  }
+  return `      <label class="disabled" title="${noFolderTitle}"><input type="radio" name="scope" value="workspace" disabled /> Workspace</label>
+      <label><input type="radio" name="scope" value="user" checked /> User</label>`;
+}
+
+/**
  * Build the whole panel document.
  *
  * Every interpolated value is escaped, the policy allows nothing but the script
@@ -219,8 +232,8 @@ function renderRow(row: PanelRow) {
  * table. The switches come first: they decide whether a color is drawn at all.
  *
  * Flipping a switch or dragging a picker only previews; a row marks itself
- * pending until a state message says its value was saved. The footer button
- * commits every pending row at once. A state message names what is saved and
+ * pending until a state message says its value was saved. The footer's Apply all
+ * commits every pending row at once, and its Reset all discards them. A state message names what is saved and
  * what is staged separately, and every control shows the staged value over the
  * saved one, so a resync arriving mid-edit cannot undo a choice.
  *
@@ -238,19 +251,6 @@ function renderRow(row: PanelRow) {
  * nothing is read off disk here and the hex rule the field runs is the very
  * one the unit tests cover.
  */
-/**
- * The scope radio. With no folder open there are no Workspace settings to
- * write, so that radio is disabled, its label says why, and User is checked.
- */
-function renderScopeRadios(hasWorkspace: boolean): string {
-  if (hasWorkspace) {
-    return `      <label><input type="radio" name="scope" value="workspace" checked /> Workspace</label>
-      <label><input type="radio" name="scope" value="user" /> User</label>`;
-  }
-  return `      <label class="disabled" title="${noFolderTitle}"><input type="radio" name="scope" value="workspace" disabled /> Workspace</label>
-      <label><input type="radio" name="scope" value="user" checked /> User</label>`;
-}
-
 export function renderPanelHtml(
   toggles: PanelToggle[],
   selects: PanelSelect[],

@@ -48,6 +48,90 @@ describe('Test make color code from hsl value with shift', () => {
   });
 });
    
+describe('Test read a color code as red, green and blue', () => {
+  it('Must read each pair of hex digits as one channel', () => {
+    assert.deepStrictEqual(rgbFromColorCode('#123456'), [0x12, 0x34, 0x56]);
+  });
+
+  it('Must leave the alpha pair of an eight digit code out', () => {
+    assert.deepStrictEqual(rgbFromColorCode('#12345678'), [0x12, 0x34, 0x56]);
+  });
+});
+
+describe('Test read hue, saturation and lightness from red, green and blue', () => {
+  [
+    { rgb: [255, 0, 0], hsl: [0, 1, 0.5] },
+    { rgb: [255, 4, 0], hsl: [240 / 255, 1, 0.5] },
+    { rgb: [255, 255, 0], hsl: [60, 1, 0.5] },
+    { rgb: [0, 255, 0], hsl: [120, 1, 0.5] },
+    { rgb: [0, 255, 255], hsl: [180, 1, 0.5] },
+    { rgb: [0, 0, 255], hsl: [240, 1, 0.5] },
+    { rgb: [255, 0, 255], hsl: [300, 1, 0.5] },
+    { rgb: [102, 153, 51], hsl: [90, 0.5, 0.4] },
+    { rgb: [51, 102, 153], hsl: [210, 0.5, 0.4] },
+    { rgb: [153, 51, 102], hsl: [330, 0.5, 0.4] },
+    { rgb: [204, 153, 153], hsl: [0, 1 / 3, 0.7] },
+  ].forEach(({ rgb, hsl }) => {
+    it(`Must read ${JSON.stringify(rgb)} as ${JSON.stringify(hsl)}`, () => {
+      const actual = hslFromRgb(rgb[0], rgb[1], rgb[2]);
+      actual.forEach((value, index) => {
+        assert.ok(Math.abs(value - hsl[index]) < 1e-9, `${JSON.stringify(actual)}`);
+      });
+    });
+  });
+});
+
+describe('Test shift the hue from other colors and past a full turn', () => {
+  [
+    { input: { color: '#00ff00', row: 4 }, expected: '#0080ff' },
+    { input: { color: '#336699', row: 4 }, expected: '#993399' },
+    { input: { color: '#0000ff', row: 8 }, expected: '#ffff00' },
+    { input: { color: '#ff0000', row: 16 }, expected: '#ff0000' },
+    { input: { color: '#ff0000', row: -16 }, expected: '#ff0000' },
+    { input: { color: '#00ff00', row: 20 }, expected: '#0080ff' },
+  ].forEach(({ input, expected }) => {
+    it(`Must become ${JSON.stringify(input)} to ${expected}`, () => {
+      assert.strictEqual(shiftHue(input.color, input.row), expected);
+    });
+  });
+});
+
+describe('Test measure luminance and contrast', () => {
+  [
+    { color: '#000000', luminance: 0 },
+    { color: '#ffffff', luminance: 1 },
+    { color: '#ff0000', luminance: 0.2126 },
+    { color: '#00ff00', luminance: 0.7152 },
+    { color: '#0000ff', luminance: 0.0722 },
+    { color: '#0a0a0a', luminance: 10 / 255 / 12.92 },
+    { color: '#808080', luminance: Math.pow((128 / 255 + 0.055) / 1.055, 2.4) },
+  ].forEach(({ color, luminance }) => {
+    it(`Must measure the luminance of ${color} as ${luminance.toFixed(4)}`, () => {
+      assert.ok(Math.abs(relativeLuminance(color) - luminance) < 1e-9, `${relativeLuminance(color)}`);
+    });
+  });
+
+  it('Must measure black against white as 21:1, whichever comes first', () => {
+    assert.ok(Math.abs(contrastRatio('#000000', '#ffffff') - 21) < 1e-9);
+    assert.ok(Math.abs(contrastRatio('#ffffff', '#000000') - 21) < 1e-9);
+  });
+
+  it('Must put #767676 on white above 4.5:1 and #777777 below it', () => {
+    assert.ok(Math.abs(contrastRatio('#767676', '#ffffff') - 4.5422) < 1e-4);
+    assert.ok(Math.abs(contrastRatio('#777777', '#ffffff') - 4.4781) < 1e-4);
+  });
+});
+
+describe('Test where the readable color lands', () => {
+  it('Must lighten blue on a dark background just enough, keeping its hue', () => {
+    assert.strictEqual(withMinimumContrast('#0000ff', '#1e1e1e', 4.5), '#7474ff');
+  });
+
+  it('Must darken yellow on white to the first olive that reaches the ratio', () => {
+    assert.strictEqual(withMinimumContrast('#ffff00', '#ffffff', 4.5), '#7a7a00');
+  });
+});
+
 describe('Test keep a color readable against a background', () => {
   const hueOf = (color: string) => hslFromRgb(...(rgbFromColorCode(color) as [number, number, number]))[0];
 
