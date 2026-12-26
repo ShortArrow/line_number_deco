@@ -161,6 +161,7 @@ describe('Test panel message handling', () => {
     const { deps, saves, counts } = recordingDeps();
     await handlePanelMessage({ type: 'toggle-ish garbage' }, deps);
     await handlePanelMessage(undefined, deps);
+    await handlePanelMessage(null, deps);
     await handlePanelMessage('not an object', deps);
     assert.deepStrictEqual(saves, []);
     assert.strictEqual(counts.refresh, 0);
