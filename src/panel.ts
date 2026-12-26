@@ -156,8 +156,8 @@ function isDrawnByEditor(key: string) {
 /**
  * The effects {@link handlePanelMessage} is allowed to have.
  *
- * Injecting them is what separates deciding from doing: the webview supplies
- * the real configuration writes, a test supplies recorders.
+ * Injecting them is what separates deciding from doing: the panel's provider
+ * supplies the real configuration writes, a test supplies recorders.
  */
 export interface PanelMessageDeps {
   isColorKey(key: string): boolean;
