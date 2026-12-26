@@ -325,7 +325,7 @@ interface Acknowledgement {
 }
 
 /** The instance id and number a webview message carries, when it carries both. */
-function acknowledgementOf(message: unknown): Acknowledgement | undefined {
+export function acknowledgementOf(message: unknown): Acknowledgement | undefined {
   if (!message || typeof message !== "object") {
     return undefined;
   }
@@ -340,7 +340,7 @@ function acknowledgementOf(message: unknown): Acknowledgement | undefined {
  * shows and which arrives once per frame while a picker is dragged, so it is
  * the one kind of message not answered with a state message.
  */
-function isQuietPreview(message: unknown): boolean {
+export function isQuietPreview(message: unknown): boolean {
   const type = (message as { type?: unknown } | undefined)?.type;
   return type === "preview" || type === "previewToggle";
 }
