@@ -116,6 +116,18 @@ describe('Test panel display values per scope', () => {
     );
   });
 
+  it('V5b Must lay a pending value of either type over a setting written nowhere', () => {
+    const nowhere = { defaultValue: undefined, userValue: undefined, workspaceValue: undefined };
+    assert.deepStrictEqual(
+      displayForScope<string>('user', 'foreground', nowhere, { foreground: '#p' }),
+      { value: '#p', source: 'none', pending: true }
+    );
+    assert.deepStrictEqual(
+      displayForScope<boolean>('workspace', 'enableRainbow', nowhere, { enableRainbow: true }),
+      { value: true, source: 'none', pending: true }
+    );
+  });
+
   it('V5 Must lay a pending value over the scope it would otherwise show', () => {
     assert.deepStrictEqual(
       displayForScope(
