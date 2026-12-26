@@ -127,6 +127,19 @@ const colorCommands: {
   { forWorkspace: LineNumberDeco.updateColorAtWarningLines, forUser: LineNumberDeco.updateColorAtWarningLinesForUser, setting: "warningForeground", subject: "warning lines" },
 ];
 
+/**
+ * The commands that flip a switch, one row per setting: the registrars that
+ * turn it on and off in the workspace, then the pair that does so for the user.
+ */
+const switchCommands = [
+  { on: LineNumberDeco.enableRelativeLineNumbers, off: LineNumberDeco.disableRelativeLineNumbers, onForUser: LineNumberDeco.enableRelativeLineNumbersForUser, offForUser: LineNumberDeco.disableRelativeLineNumbersForUser, setting: "enableRelativeLine" },
+  { on: LineNumberDeco.enableRainbow, off: LineNumberDeco.disableRainbow, onForUser: LineNumberDeco.enableRainbowForUser, offForUser: LineNumberDeco.disableRainbowForUser, setting: "enableRainbow" },
+  { on: LineNumberDeco.enableRepeatingDigits, off: LineNumberDeco.disableRepeatingDigits, onForUser: LineNumberDeco.enableRepeatingDigitsForUser, offForUser: LineNumberDeco.disableRepeatingDigitsForUser, setting: "enableRepeatingDigits" },
+  { on: LineNumberDeco.enableSequentialDigits, off: LineNumberDeco.disableSequentialDigits, onForUser: LineNumberDeco.enableSequentialDigitsForUser, offForUser: LineNumberDeco.disableSequentialDigitsForUser, setting: "enableSequentialDigits" },
+  { on: LineNumberDeco.enableMultiplesOfFive, off: LineNumberDeco.disableMultiplesOfFive, onForUser: LineNumberDeco.enableMultiplesOfFiveForUser, offForUser: LineNumberDeco.disableMultiplesOfFiveForUser, setting: "enableMultiplesOfFive" },
+  { on: LineNumberDeco.enableDiagnostics, off: LineNumberDeco.disableDiagnostics, onForUser: LineNumberDeco.enableDiagnosticsForUser, offForUser: LineNumberDeco.disableDiagnosticsForUser, setting: "enableDiagnostics" },
+] as const;
+
 const commands = [
   vscode.workspace.onDidChangeTextDocument((e) => {
     // Every view of the document moves with the edit, not only the one typed in.
@@ -169,30 +182,12 @@ const commands = [
       }
     }
   }),
-  LineNumberDeco.enableRelativeLineNumbers(() => updateSetting("enableRelativeLine", true, "workspace")),
-  LineNumberDeco.disableRelativeLineNumbers(() => updateSetting("enableRelativeLine", false, "workspace")),
-  LineNumberDeco.enableRelativeLineNumbersForUser(() => updateSetting("enableRelativeLine", true, "user")),
-  LineNumberDeco.disableRelativeLineNumbersForUser(() => updateSetting("enableRelativeLine", false, "user")),
-  LineNumberDeco.enableRainbow(() => updateSetting("enableRainbow", true, "workspace")),
-  LineNumberDeco.disableRainbow(() => updateSetting("enableRainbow", false, "workspace")),
-  LineNumberDeco.enableRainbowForUser(() => updateSetting("enableRainbow", true, "user")),
-  LineNumberDeco.disableRainbowForUser(() => updateSetting("enableRainbow", false, "user")),
-  LineNumberDeco.enableRepeatingDigits(() => updateSetting("enableRepeatingDigits", true, "workspace")),
-  LineNumberDeco.disableRepeatingDigits(() => updateSetting("enableRepeatingDigits", false, "workspace")),
-  LineNumberDeco.enableRepeatingDigitsForUser(() => updateSetting("enableRepeatingDigits", true, "user")),
-  LineNumberDeco.disableRepeatingDigitsForUser(() => updateSetting("enableRepeatingDigits", false, "user")),
-  LineNumberDeco.enableSequentialDigits(() => updateSetting("enableSequentialDigits", true, "workspace")),
-  LineNumberDeco.disableSequentialDigits(() => updateSetting("enableSequentialDigits", false, "workspace")),
-  LineNumberDeco.enableSequentialDigitsForUser(() => updateSetting("enableSequentialDigits", true, "user")),
-  LineNumberDeco.disableSequentialDigitsForUser(() => updateSetting("enableSequentialDigits", false, "user")),
-  LineNumberDeco.enableMultiplesOfFive(() => updateSetting("enableMultiplesOfFive", true, "workspace")),
-  LineNumberDeco.disableMultiplesOfFive(() => updateSetting("enableMultiplesOfFive", false, "workspace")),
-  LineNumberDeco.enableMultiplesOfFiveForUser(() => updateSetting("enableMultiplesOfFive", true, "user")),
-  LineNumberDeco.disableMultiplesOfFiveForUser(() => updateSetting("enableMultiplesOfFive", false, "user")),
-  LineNumberDeco.enableDiagnostics(() => updateSetting("enableDiagnostics", true, "workspace")),
-  LineNumberDeco.disableDiagnostics(() => updateSetting("enableDiagnostics", false, "workspace")),
-  LineNumberDeco.enableDiagnosticsForUser(() => updateSetting("enableDiagnostics", true, "user")),
-  LineNumberDeco.disableDiagnosticsForUser(() => updateSetting("enableDiagnostics", false, "user")),
+  ...switchCommands.flatMap(({ on, off, onForUser, offForUser, setting }) => [
+    on(() => updateSetting(setting, true, "workspace")),
+    off(() => updateSetting(setting, false, "workspace")),
+    onForUser(() => updateSetting(setting, true, "user")),
+    offForUser(() => updateSetting(setting, false, "user")),
+  ]),
   ...colorCommands.flatMap(({ forWorkspace, forUser, setting, subject }) => [
     forWorkspace(() => promptForColor(setting, subject, "workspace")),
     forUser(() => promptForColor(setting, subject, "user")),
