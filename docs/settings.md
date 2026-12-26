@@ -5,7 +5,7 @@ Every configuration key of the extension. All of them are also editable from the
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
 | `LineNumberDeco.enableRelativeLine` | boolean | `true` | Show relative line numbers |
-| `LineNumberDeco.centerColorOfRainbow` | color | `#0000ff` | Color at the center of the rainbow, on the current line |
+| `LineNumberDeco.centerColorOfRainbow` | color | `#0000ff` | Color at the center of the rainbow, on the current line, as `#rrggbb` or `#rrggbbaa`; any other value paints the rainbow of the default |
 | `LineNumberDeco.foregroundColorOfRepeatingDigits` | color | (theme color) | Color of repeating-digit line numbers (11, 22, 333); empty uses the theme color |
 | `LineNumberDeco.foregroundColorOfSequentialDigits` | color | (theme color) | Color of sequential-digit line numbers (123, 543, 10); empty uses the theme color |
 | `LineNumberDeco.foregroundColorOfMultiplesOfFive` | color | (theme color) | Color of line numbers at multiples of five (5, 10, 15); empty uses the theme color |
