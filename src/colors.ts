@@ -1,7 +1,7 @@
 /**
  * shift hue of color code
  * @param colorCode color code (e.g. #ffffff)
- * @param shift shift value (0～11)
+ * @param shift steps around the hue circle, 16 to a full turn; any number, and a negative one turns the other way
  * @returns shifted color code (e.g. #ffffff)
  */
 export function shiftHue(colorCode: string, shift: number) {
@@ -141,8 +141,8 @@ export function contrastRatio(first: string, second: string): number {
  *
  * A color that already reaches the ratio comes back unchanged. Otherwise the
  * lightness moves toward whichever of black and white stands further from the
- * background, so a light theme darkens and a dark theme lightens, and the
- * search stops at the first rounded color that reaches the ratio.
+ * background, so a light theme darkens and a dark theme lightens, and a
+ * bisection narrows it to about the least move that reaches the ratio.
  *
  * @param colorCode the color to keep readable (e.g. #ffff00)
  * @param background the color it is read against (e.g. #ffffff)

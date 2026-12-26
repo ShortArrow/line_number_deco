@@ -3,7 +3,7 @@ import { describe, it } from 'mocha';
 import { colorToApply, isHexColor, pickerColor } from '../hexColor';
 
 describe('Test the hex field accepts what the native picker produces', () => {
-  for (const value of ['#a1b2c3', '#A1B2C3', '#a1b2c3d4']) {
+  for (const value of ['#a1b2c3', '#A1B2C3', '#a1b2c3d4', '#000000', '#00000000']) {
     it(`Must accept ${value}`, () => {
       assert.strictEqual(isHexColor(value), true);
     });

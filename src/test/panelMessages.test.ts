@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { beforeEach, describe, it } from 'mocha';
-import { PanelMessageDeps, handlePanelMessage } from '../panel';
+import { PanelMessageDeps, acknowledgementOf, handlePanelMessage, isQuietPreview } from '../panel';
 import {
   PendingPreview,
   clearAllPreviews,
@@ -157,15 +157,56 @@ describe('Test panel message handling', () => {
     assert.strictEqual(counts.postState, 0);
   });
 
+  it('Must ignore a switch preview of a key the panel does not offer', async () => {
+    const { deps, counts } = recordingDeps();
+    await handlePanelMessage({ type: 'previewToggle', key: 'not.a.real.switch', value: true }, deps);
+    assert.deepStrictEqual(getPendingPreviews(), []);
+    assert.strictEqual(counts.refresh, 0);
+  });
+
+  it('Must stage nothing for a message of a type the panel does not send', async () => {
+    const { deps, counts } = recordingDeps();
+    await handlePanelMessage({ type: 'not a real type', key: 'foreground', value: '#123456' }, deps);
+    await handlePanelMessage({ type: 'not a real type', key: 'editor.lineNumbers', value: 'off' }, deps);
+    assert.deepStrictEqual(getPendingPreviews(), []);
+    assert.strictEqual(counts.refresh, 0);
+  });
+
   it('Must ignore a malformed message without throwing', async () => {
     const { deps, saves, counts } = recordingDeps();
     await handlePanelMessage({ type: 'toggle-ish garbage' }, deps);
     await handlePanelMessage(undefined, deps);
+    await handlePanelMessage(null, deps);
     await handlePanelMessage('not an object', deps);
     assert.deepStrictEqual(saves, []);
     assert.strictEqual(counts.refresh, 0);
     assert.strictEqual(counts.postState, 0);
   });
+
+  it('Must ignore a color preview whose value is not a string', async () => {
+    const { deps, counts } = recordingDeps();
+    for (const value of [{}, 7, null, undefined, true]) {
+      await handlePanelMessage({ type: 'preview', key: 'foreground', value }, deps);
+    }
+    assert.deepStrictEqual(getPendingPreviews(), []);
+    assert.strictEqual(counts.refresh, 0);
+    assert.strictEqual(counts.postState, 0);
+  });
+
+  for (const scope of ['invalid', '', undefined, 7]) {
+    it(`Must ignore an Apply to the scope ${JSON.stringify(scope)}, which the panel does not offer`, async () => {
+      const { deps, saves, counts } = recordingDeps();
+      setPreviewColor('foreground', '#123456');
+      setPreviewToggle('enableRainbow', false);
+      await handlePanelMessage({ type: 'apply', key: 'foreground', scope }, deps);
+      await handlePanelMessage({ type: 'applyToggle', key: 'enableRainbow', scope }, deps);
+      await handlePanelMessage({ type: 'applyAll', scope }, deps);
+      assert.deepStrictEqual(saves, []);
+      assert.strictEqual(getPreviewColor('foreground'), '#123456');
+      assert.strictEqual(getPreviewToggle('enableRainbow'), false);
+      assert.strictEqual(counts.postState, 0);
+    });
+  }
 
   it('Must stage a select without saving or repainting anything', async () => {
     const { deps, saves, counts } = recordingDeps();
@@ -328,4 +369,41 @@ describe('Test panel message handling', () => {
     assert.strictEqual(getPreviewColor('centerColorOfRainbow'), '#123456');
     assert.deepStrictEqual(saves, []);
   });
+});
+
+describe('Test what a webview message acknowledges', () => {
+  it('Must read the instance and the number a message carries, and nothing else of it', () => {
+    assert.deepStrictEqual(
+      acknowledgementOf({ type: 'apply', key: 'foreground', instance: 'i1', seq: 3 }),
+      { instance: 'i1', seq: 3 }
+    );
+  });
+
+  for (const message of [
+    undefined,
+    null,
+    'i1',
+    { instance: 'i1' },
+    { seq: 3 },
+    { instance: 1, seq: 3 },
+    { instance: 'i1', seq: '3' },
+  ]) {
+    it(`Must read no acknowledgement from ${JSON.stringify(message)}`, () => {
+      assert.strictEqual(acknowledgementOf(message), undefined);
+    });
+  }
+});
+
+describe('Test which messages are answered with a state', () => {
+  for (const type of ['preview', 'previewToggle']) {
+    it(`Must leave a ${type} message unanswered`, () => {
+      assert.strictEqual(isQuietPreview({ type, key: 'foreground', value: '#123456' }), true);
+    });
+  }
+
+  for (const message of [{ type: 'apply' }, { type: 'ready' }, { type: 'resetRow' }, {}, undefined, null]) {
+    it(`Must answer ${JSON.stringify(message)}`, () => {
+      assert.strictEqual(isQuietPreview(message), false);
+    });
+  }
 });

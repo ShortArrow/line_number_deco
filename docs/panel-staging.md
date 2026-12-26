@@ -25,13 +25,13 @@ The scope radio at the top of the panel selects which scope the rows show and wh
 | reset all | Every staged value is removed |
 | apply(k, scope) | If k is staged, its value is written to `saved[scope][k]` |
 | apply all(scope) | Every key staged at the click is written to `saved[scope]` |
-| flip scope | The rows show the other scope's saved values; nothing is written |
+| flip scope | The rows show what the other scope resolves to, its own saved value or the one it inherits; nothing is written |
 | hide or show the view | Nothing changes; staged values keep applying to the editors while the view is hidden |
 | close the view | Every staged value is removed |
 | a save completes | If `staged[k]` still holds the value that was written, it is removed |
 | a save fails | `staged[k]` is left as it is and an error names the key |
 
-Apply for a key that is not staged writes nothing. An apply that arrives while a save of the same key is still in flight writes nothing either, and the key stays staged; the webview never sends one, because the row's Apply is disabled for that time.
+Apply for a key that is not staged writes nothing. An apply that arrives while a save of the same key is still in flight writes nothing either, and the key stays staged; the webview that clicked never sends one, because the row's Apply is disabled for that time.
 
 ## Invariants
 
@@ -41,8 +41,8 @@ These hold after every operation, once every save that was in flight has settled
 - **I2.** Nothing is written for a key that was not staged when its Apply or Apply all was clicked.
 - **I3.** A value staged after an Apply or Apply all started is never lost. Either its own Apply saves it, or it is still staged.
 - **I4.** A failed save leaves its key staged with its value, and `vscode.window.showErrorMessage` names the key. Within one Apply all, each key is saved or left staged on its own, whatever happens to the others.
-- **I5.** When no messages are in flight, the webview shows `staged[k] ?? saved[selectedScope][k]` for every row, and its copy of the staged values equals the extension's.
-- **I6.** While a row's save is in flight, including as part of Apply all, that row's Apply is disabled, and Apply all is disabled while any save is in flight. Each re-enables when the state message posted after its save arrives.
+- **I5.** When no messages are in flight, the webview shows `staged[k]` for every row, or else what the selected scope resolves to (the workspace value, then the user value, then the default; for User, the user value, then the default), and its copy of the staged values equals the extension's.
+- **I6.** While a row's save is in flight, including as part of Apply all, that row's Apply is disabled in the webview that asked for the save, and Apply all is disabled there while any save is in flight. Each re-enables when the state message posted after its save arrives.
 
 ## How the extension keeps them
 
@@ -54,6 +54,6 @@ The provider additionally handles the webview's messages one at a time, through 
 
 Every message the webview posts carries the id of the webview instance and a sequence number that increases with each message. Every state message carries the instance id and sequence number of the last message the extension finished handling, its acknowledgement. The webview keeps its own edits (a stage, a reset) that have not been acknowledged yet and lays them over the staged values a state message carries; an edit is dropped once a state message acknowledges a number at or past its own. A state message posted before the extension has seen an edit therefore cannot erase that edit. The instance id keeps a reloaded webview, whose numbering starts again, from mistaking the previous instance's acknowledgements for its own.
 
-Clicking Apply marks the row busy with the click's sequence number, and Apply all marks every staged row and the Apply all button. A busy button is disabled, and a mark is removed by the first state message that acknowledges its number.
+Clicking Apply marks the row busy with the click's sequence number, and Apply all marks every staged row. A marked row's Apply is disabled, Apply all is disabled while any row is marked, and a mark is removed by the first state message that acknowledges its number. The marks belong to one webview instance: a view hidden and shown again during a save starts with none, and an Apply it sends is handled after that save has finished.
 
 A hex field the reader has focus in is rewritten only when the value its row shows changes, for example after a reset. A state message that carries the value the field already shows leaves the field and its caret alone.

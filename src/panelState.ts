@@ -5,7 +5,7 @@
  * proposing; the two are merged here so the webview and the unit tests reach
  * the same answer instead of two implementations that agree until they drift.
  * Like the hex rule, the module imports nothing and stays inside
- * ES2020: its compiled CommonJS is inlined into the webview script, where
+ * ES2020: it is bundled from source into the webview script, where
  * there is no module loader and no node standard library.
  */
 

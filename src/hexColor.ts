@@ -9,8 +9,6 @@
 
 const hexColorPattern = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
-const opaqueHexPattern = /^#[0-9a-fA-F]{6}$/;
-
 /**
  * Whether the hex field may preview this text.
  *
@@ -30,10 +28,7 @@ export function isHexColor(value: string): boolean {
  * the value really comes from.
  */
 export function pickerColor(value: string): string {
-  if (opaqueHexPattern.test(value)) {
-    return value;
-  }
-  return hexColorPattern.test(value) ? value.slice(0, 7) : "#000000";
+  return isHexColor(value) ? value.slice(0, 7) : "#000000";
 }
 
 /**

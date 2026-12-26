@@ -156,8 +156,8 @@ function isDrawnByEditor(key: string) {
 /**
  * The effects {@link handlePanelMessage} is allowed to have.
  *
- * Injecting them is what separates deciding from doing: the webview supplies
- * the real configuration writes, a test supplies recorders.
+ * Injecting them is what separates deciding from doing: the panel's provider
+ * supplies the real configuration writes, a test supplies recorders.
  */
 export interface PanelMessageDeps {
   isColorKey(key: string): boolean;
@@ -206,7 +206,11 @@ export async function handlePanelMessage(
     deps.postState();
     return;
   }
+  const isPanelScope = (scope: unknown) => scope === "user" || scope === "workspace";
   if (panelMessage.type === "applyAll") {
+    if (!isPanelScope(panelMessage.scope)) {
+      return;
+    }
     const keys = getPendingPreviews()
       .map((entry) => entry.key)
       .filter(isPanelKey);
@@ -231,7 +235,7 @@ export async function handlePanelMessage(
     return;
   }
   if (panelMessage.type === "apply" || panelMessage.type === "applyToggle") {
-    if (!isPanelKey(panelMessage.key)) {
+    if (!isPanelKey(panelMessage.key) || !isPanelScope(panelMessage.scope)) {
       return;
     }
     await saveStaged([panelMessage.key], panelMessage.scope, deps);
@@ -261,7 +265,7 @@ export async function handlePanelMessage(
     deps.postState();
     return;
   }
-  if (!deps.isColorKey(panelMessage.key)) {
+  if (!deps.isColorKey(panelMessage.key) || typeof panelMessage.value !== "string") {
     return;
   }
   setPreviewColor(panelMessage.key, panelMessage.value);
@@ -325,7 +329,7 @@ interface Acknowledgement {
 }
 
 /** The instance id and number a webview message carries, when it carries both. */
-function acknowledgementOf(message: unknown): Acknowledgement | undefined {
+export function acknowledgementOf(message: unknown): Acknowledgement | undefined {
   if (!message || typeof message !== "object") {
     return undefined;
   }
@@ -340,7 +344,7 @@ function acknowledgementOf(message: unknown): Acknowledgement | undefined {
  * shows and which arrives once per frame while a picker is dragged, so it is
  * the one kind of message not answered with a state message.
  */
-function isQuietPreview(message: unknown): boolean {
+export function isQuietPreview(message: unknown): boolean {
   const type = (message as { type?: unknown } | undefined)?.type;
   return type === "preview" || type === "previewToggle";
 }
