@@ -4,7 +4,8 @@
  *
  * An item's handler starts only once the handler of the item before it has
  * settled. A handler that rejects is reported through `onError` and does not
- * stop the items after it.
+ * stop the items after it. `onError` must not throw: the item queued after one
+ * it threw for is not handled.
  *
  * @param handle what to do with one item
  * @param onError told about every handler that rejected
