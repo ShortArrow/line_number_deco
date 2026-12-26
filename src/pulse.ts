@@ -32,3 +32,31 @@ export function pulseOpacity(elapsedMs: number): number {
 export function isPulseActive(enabled: boolean, reduceMotion: string): boolean {
   return enabled && reduceMotion !== "on";
 }
+
+/**
+ * How an editor's line numbers get painted: the extension reads diagnostics
+ * and hands decorations to VS Code, a test counts what was asked for.
+ */
+export interface EditorPainter<E, M> {
+  /** Read the diagnostic marks the editor's document carries now. */
+  readMarks(editor: E): M;
+  /** Draw the editor's line numbers from marks that were just read. */
+  draw(editor: E, marks: M): void;
+}
+
+/** Redraw one editor from the marks it carries now. */
+export function paintEditor<E, M>(editor: E, painter: EditorPainter<E, M>) {
+  painter.draw(editor, painter.readMarks(editor));
+}
+
+/** Advance the pulse in the editors that have something to pulse. */
+export function paintPulsingEditors<E, M extends { size: number }>(
+  editors: readonly E[],
+  painter: EditorPainter<E, M>
+) {
+  for (const editor of editors) {
+    if (painter.readMarks(editor).size > 0) {
+      paintEditor(editor, painter);
+    }
+  }
+}
