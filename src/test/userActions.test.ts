@@ -5,12 +5,14 @@ import { describe, it } from 'mocha';
 
 // docs/user-actions.md names tests, commands and settings in prose, and prose
 // does not notice when the code it names moves. These checks tie the table to
-// the code: the tests it names exist, every command and setting has a row, and
-// the summary at its top agrees with the rows below. Each check is also run
-// against a broken copy, to show that it fails when the table drifts.
+// the code: the tests it names exist and still hold the assertion the row
+// quotes from them, every command and setting has a row, and the summary at its
+// top agrees with the rows below. Each check is also run against a broken copy,
+// to show that it fails when the table drifts.
 //
-// What they cannot tie: that the test a row names asserts what the row's Then
-// says. Only a reader of both can tell.
+// A quoted assertion was chosen by reading the test against the row's Then.
+// The check keeps that reading from going stale: when the assertion is edited
+// or leaves its test, the row fails and has to be read again.
 
 const root = path.resolve(__dirname, '..', '..');
 
@@ -24,6 +26,7 @@ interface Manifest {
 interface Row {
   id: string;
   pinnedBy: string;
+  asserts: string;
   today: string;
   evidence: string;
   line: string;
@@ -55,16 +58,16 @@ function cellsOf(line: string): string[] {
 
 const rowPattern = /^\| [A-Z]+\d+ \|/;
 
-/** The rows of the case tables, and a problem for each row that has not seven cells. */
+/** The rows of the case tables, and a problem for each row that has not eight cells. */
 function rowsOf(doc: string, problems: string[]): Row[] {
   const rows: Row[] = [];
   for (const line of partsOf(doc).body.split('\n').filter((each) => rowPattern.test(each))) {
     const cells = cellsOf(line);
-    if (cells.length !== 7) {
-      problems.push(`${cells[0]}: the row has ${cells.length} cells, not 7`);
+    if (cells.length !== 8) {
+      problems.push(`${cells[0]}: the row has ${cells.length} cells, not 8`);
       continue;
     }
-    rows.push({ id: cells[0], pinnedBy: cells[4], today: cells[5], evidence: cells[6], line });
+    rows.push({ id: cells[0], pinnedBy: cells[4], asserts: cells[5], today: cells[6], evidence: cells[7], line });
   }
   return rows;
 }
@@ -86,10 +89,20 @@ function testFileOf(name: string): string {
     : `src/test/${name}.test.ts`;
 }
 
-/** The titles a test file gives its tests and their groups, as written in the source. */
-function titlesOf(source: string): string[] {
+interface Test {
+  title: string;
+  /** The source from the title to the next test or group. */
+  body: string;
+}
+
+/** The tests and groups of a test file, each with its title as written in the source. */
+function testsOf(source: string): Test[] {
   const pattern = /\b(?:it|describe|test)\(\s*(['"`])((?:\\.|(?!\1).)*)\1/g;
-  return [...source.matchAll(pattern)].map((match) => match[2]);
+  const found = [...source.matchAll(pattern)];
+  return found.map((match, index) => ({
+    title: match[2],
+    body: source.slice(match.index, index + 1 < found.length ? found[index + 1].index : source.length),
+  }));
 }
 
 /** Whether a title carries the quoted text: a label such as U1 as its first word, any other text anywhere. */
@@ -97,34 +110,71 @@ function carries(title: string, quoted: string): boolean {
   return /^[A-Z]+\d+[a-z]?$/.test(quoted) ? title.startsWith(`${quoted} `) : title.includes(quoted);
 }
 
+const spaced = (text: string) => text.replace(/\s+/g, ' ').trim();
+
 /**
- * Check 1: a name in backticks is a test file, and a text in double quotes
- * after it is part of a title in that file.
+ * Check 1: a name in backticks is a test file, each text in double quotes
+ * after it is part of the title of exactly one test in that file, and every
+ * file is followed by at least one. Each test so named holds at least one of
+ * the assertions the row quotes in backticks, and each quoted assertion is in
+ * one of them.
  */
 function unresolvedPins(rows: Row[], read: ReadFile): string[] {
   const problems: string[] = [];
   for (const row of rows) {
-    let titles: string[] | undefined;
+    const pinned: Test[] = [];
+    let tests: Test[] | undefined;
+    let untitled: string | undefined;
+    const closeFile = () => {
+      if (untitled !== undefined) {
+        problems.push(`${row.id}: no test of ${untitled} is named by its title`);
+      }
+    };
     for (const [, name, title] of row.pinnedBy.matchAll(/`([^`]+)`|"([^"]+)"/g)) {
       if (name !== undefined) {
+        closeFile();
         const source = read(testFileOf(name));
-        titles = source === undefined ? undefined : titlesOf(source);
+        tests = source === undefined ? undefined : testsOf(source.replace(/\r\n/g, '\n'));
+        untitled = source === undefined ? undefined : name;
         if (source === undefined) {
           problems.push(`${row.id}: no test file ${testFileOf(name)}`);
         }
-      } else if (titles !== undefined && !titles.some((each) => carries(each, title))) {
-        problems.push(`${row.id}: no test title holds "${title}"`);
+      } else if (tests !== undefined) {
+        untitled = undefined;
+        const named = tests.filter((each) => carries(each.title, title));
+        if (named.length !== 1) {
+          problems.push(`${row.id}: ${named.length} test titles hold "${title}", not 1`);
+        }
+        pinned.push(...named);
+      }
+    }
+    closeFile();
+    const quotes = [...row.asserts.matchAll(/`([^`]+)`/g)].map((match) => spaced(match[1]));
+    for (const quote of quotes) {
+      if (!pinned.some((test) => spaced(test.body).includes(quote))) {
+        problems.push(`${row.id}: no test the row names holds the assertion ${quote}`);
+      }
+    }
+    for (const test of pinned) {
+      if (!quotes.some((quote) => spaced(test.body).includes(quote))) {
+        problems.push(`${row.id}: the row quotes no assertion of the test "${test.title}"`);
       }
     }
   }
   return problems;
 }
 
-/** Check 2: a row whose evidence is a test names the test. */
+/** Check 2: a row whose evidence is a test, or whose behaviour differs, names the test that shows it. */
 function unbackedEvidence(rows: Row[]): string[] {
-  return rows
-    .filter((row) => /^Tests?\b/.test(row.evidence) && !row.pinnedBy.includes('`'))
-    .map((row) => `${row.id}: the evidence is a test and the row names none`);
+  const named = (row: Row) => row.pinnedBy.includes('`');
+  return [
+    ...rows
+      .filter((row) => /^Tests?\b/.test(row.evidence) && !named(row))
+      .map((row) => `${row.id}: the evidence is a test and the row names none`),
+    ...rows
+      .filter((row) => /^Differs/.test(row.today) && !named(row))
+      .map((row) => `${row.id}: the row differs and names no test that shows it`),
+  ];
 }
 
 /**
@@ -208,8 +258,16 @@ describe('Test the table of user actions against the code', () => {
     return problemsOf(doc.replace(old, replacement), manifest, readFromRepository);
   }
 
-  const row = (id: string, pinnedBy: string, today: string, evidence: string) =>
-    `\n| ${id} | given | when | then | ${pinnedBy} | ${today} | ${evidence} |\n`;
+  /** The problems when one test file reads as a copy in which one text was replaced. */
+  function problemsWith(file: string, old: string, replacement: string): string[] {
+    const source = readFromRepository(file) ?? '';
+    assert.ok(source.includes(old), `${file} no longer holds ${old}`);
+    const edited: ReadFile = (relative) => (relative === file ? source.replace(old, replacement) : readFromRepository(relative));
+    return problemsOf(doc, manifest, edited);
+  }
+
+  const row = (id: string, pinnedBy: string, asserts: string, today: string, evidence: string) =>
+    `\n| ${id} | given | when | then | ${pinnedBy} | ${asserts} | ${today} | ${evidence} |\n`;
 
   it('Must find the rows of the document', () => {
     assert.ok(rowsOf(doc, []).length > 50, 'the rows of the table were not found');
@@ -223,16 +281,54 @@ describe('Test the table of user actions against the code', () => {
   it('Must fail when a test file a row names is renamed or removed', () => {
     const gone: ReadFile = (relative) =>
       relative === 'src/test/colorPrompt.test.ts' ? undefined : readFromRepository(relative);
-    assert.ok(problemsOf(doc, manifest, gone).includes('C3: no test file src/test/colorPrompt.test.ts'));
+    assert.ok(problemsOf(doc, manifest, gone).includes('C12: no test file src/test/colorPrompt.test.ts'));
   });
 
   it('Must fail when a test title a row names is renamed or removed', () => {
-    assert.deepStrictEqual(problemsAfter('"U11"', '"U99"'), ['P5: no test title holds "U99"']);
+    assert.deepStrictEqual(problemsWith('ui-test/src/panel.test.ts', 'U3 restores the saved option', 'U30 restores the saved option'), [
+      'L3: 0 test titles hold "U3", not 1',
+      'L3: no test the row names holds the assertion "the reset did not restore the saved option and clear the staged marker"',
+    ]);
+  });
+
+  it('Must fail when a title a row names is shared by two tests', () => {
+    assert.ok(
+      problemsAfter('"${command} must write ${settingOf[base]} to user settings"', '"to user settings"').includes(
+        'C2: 2 test titles hold "to user settings", not 1'
+      )
+    );
+  });
+
+  it('Must fail when a row names a test file and none of its tests', () => {
+    assert.deepStrictEqual(
+      problemsOf(doc + row('Z3', '`colorPrompt`', 'None', 'Same', 'Test'), manifest, readFromRepository),
+      ['Z3: no test of colorPrompt is named by its title']
+    );
+  });
+
+  it('Must fail when the assertion a row quotes is edited in its test', () => {
+    assert.deepStrictEqual(
+      problemsWith('src/test/colorPrompt.test.ts', "assert.strictEqual(box.asked[0].placeHolder, '#0000ff');", "assert.ok(box.asked[0].placeHolder);"),
+      [
+        "C12: no test the row names holds the assertion assert.strictEqual(box.asked[0].placeHolder, '#0000ff');",
+        'C12: the row quotes no assertion of the test "Must show the default when no color is saved, not one staged in the panel"',
+      ]
+    );
+  });
+
+  it('Must fail when a row quotes an assertion of a test it does not name', () => {
+    assert.deepStrictEqual(
+      problemsAfter("`assert.strictEqual(box.asked[0].placeHolder, '#0000ff');`", "`assert.deepStrictEqual(box.told, ['Color is updated by, #00bb00!']);`"),
+      [
+        "C12: no test the row names holds the assertion assert.deepStrictEqual(box.told, ['Color is updated by, #00bb00!']);",
+        'C12: the row quotes no assertion of the test "Must show the default when no color is saved, not one staged in the panel"',
+      ]
+    );
   });
 
   it('Must fail when a row gives a test as its evidence and names none', () => {
     assert.deepStrictEqual(
-      problemsOf(doc + row('Z1', 'None', 'Same', 'Test'), manifest, readFromRepository),
+      problemsOf(doc + row('Z1', 'None', 'None', 'Same', 'Test'), manifest, readFromRepository),
       ['Z1: the evidence is a test and the row names none']
     );
   });
@@ -254,14 +350,14 @@ describe('Test the table of user actions against the code', () => {
   });
 
   it('Must fail when a row names a test by a label another test only starts with', () => {
-    assert.deepStrictEqual(problemsAfter('`ui-test/panel` "U1", "U2", "U4"', '`ui-test/panelApply` "U1"'), [
-      'L1: no test title holds "U1"',
-    ]);
+    assert.ok(
+      problemsAfter('`ui-test/panelApply` "U9"', '`ui-test/panelApply` "U1"').includes('AP3: 0 test titles hold "U1", not 1')
+    );
   });
 
   it('Must fail when two rows share an id', () => {
     assert.deepStrictEqual(
-      problemsOf(doc + row('S2', 'None', 'Same', 'Code'), manifest, readFromRepository),
+      problemsOf(doc + row('S2', 'None', 'None', 'Same', 'Code'), manifest, readFromRepository),
       ['S2: the id is used by two rows']
     );
   });
@@ -279,10 +375,13 @@ describe('Test the table of user actions against the code', () => {
     ]);
   });
 
-  it('Must fail when a row that differs is missing from the summary', () => {
+  it('Must fail when a row that differs names no test that shows it, or is missing from the summary', () => {
     assert.deepStrictEqual(
-      problemsOf(doc + row('Z2', 'None', 'Differs: something else happens', 'Code'), manifest, readFromRepository),
-      ['Z2: the row differs or is not checked and the summary does not name it']
+      problemsOf(doc + row('Z2', 'None', 'None', 'Differs: something else happens', 'Code'), manifest, readFromRepository),
+      [
+        'Z2: the row differs and names no test that shows it',
+        'Z2: the row differs or is not checked and the summary does not name it',
+      ]
     );
   });
 });
