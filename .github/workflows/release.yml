@@ -270,30 +270,33 @@ jobs:
     env:
       AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
       AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-      VSCE_PAT: ${{ secrets.VSCE_PAT }}
-      OVSX_PAT: ${{ secrets.OVSX_PAT }}
+      # Whether each publish token is configured. The tokens themselves are
+      # handed only to the step that publishes with them, so the install
+      # step and the actions before it never hold one.
+      HAS_VSCE_PAT: ${{ secrets.VSCE_PAT != '' && 'yes' || '' }}
+      HAS_OVSX_PAT: ${{ secrets.OVSX_PAT != '' && 'yes' || '' }}
       USE_AZURE: ${{ vars.AZURE_CLIENT_ID != '' && vars.AZURE_TENANT_ID != '' && 'yes' || '' }}
     steps:
       - name: Skip when no credential is configured
-        if: env.USE_AZURE == '' && env.VSCE_PAT == '' && env.OVSX_PAT == ''
+        if: env.USE_AZURE == '' && env.HAS_VSCE_PAT == '' && env.HAS_OVSX_PAT == ''
         run: echo "None of the Entra variables, VSCE_PAT or OVSX_PAT are configured; skipping registry publish." >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        if: env.USE_AZURE != '' || env.VSCE_PAT != '' || env.OVSX_PAT != ''
+        if: env.USE_AZURE != '' || env.HAS_VSCE_PAT != '' || env.HAS_OVSX_PAT != ''
         with:
           persist-credentials: false
 
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
-        if: env.USE_AZURE != '' || env.VSCE_PAT != '' || env.OVSX_PAT != ''
+        if: env.USE_AZURE != '' || env.HAS_VSCE_PAT != '' || env.HAS_OVSX_PAT != ''
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        if: env.USE_AZURE != '' || env.VSCE_PAT != '' || env.OVSX_PAT != ''
+        if: env.USE_AZURE != '' || env.HAS_VSCE_PAT != '' || env.HAS_OVSX_PAT != ''
         with:
           node-version: 22
           cache: pnpm
 
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        if: env.USE_AZURE != '' || env.VSCE_PAT != '' || env.OVSX_PAT != ''
+        if: env.USE_AZURE != '' || env.HAS_VSCE_PAT != '' || env.HAS_OVSX_PAT != ''
         with:
           name: vsix
           path: artifacts
@@ -306,16 +309,20 @@ jobs:
           allow-no-subscriptions: true
 
       - run: pnpm install --frozen-lockfile
-        if: env.USE_AZURE != '' || env.VSCE_PAT != '' || env.OVSX_PAT != ''
+        if: env.USE_AZURE != '' || env.HAS_VSCE_PAT != '' || env.HAS_OVSX_PAT != ''
 
       - name: Publish (Entra OIDC)
         if: env.USE_AZURE != ''
         run: pnpm exec vsce publish --azure-credential --packagePath artifacts/*.vsix
 
       - name: Publish (PAT)
-        if: env.USE_AZURE == '' && env.VSCE_PAT != ''
+        if: env.USE_AZURE == '' && env.HAS_VSCE_PAT != ''
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: pnpm exec vsce publish --packagePath artifacts/*.vsix
 
       - name: Publish (Open VSX)
-        if: env.OVSX_PAT != ''
+        if: env.HAS_OVSX_PAT != ''
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: pnpm exec ovsx publish --packagePath artifacts/*.vsix -p "$OVSX_PAT"

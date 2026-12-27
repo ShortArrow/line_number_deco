@@ -30,9 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    env:
-      VSCE_PAT: ${{ secrets.VSCE_PAT }}
-      OVSX_PAT: ${{ secrets.OVSX_PAT }}
+    # Each publish token is handed to the one step that publishes with it,
+    # so the install step and the actions before it never hold one.
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -57,6 +56,8 @@ jobs:
 
       - name: Publish (Open VSX)
         if: (inputs.registry == 'open-vsx' || inputs.registry == 'both')
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
           set -euo pipefail
           if [ -z "$OVSX_PAT" ]; then
@@ -67,6 +68,8 @@ jobs:
 
       - name: Publish (VS Marketplace)
         if: (inputs.registry == 'vs-marketplace' || inputs.registry == 'both')
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: |
           set -euo pipefail
           if [ -z "$VSCE_PAT" ]; then
