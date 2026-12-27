@@ -92,6 +92,11 @@ function titlesOf(source: string): string[] {
   return [...source.matchAll(pattern)].map((match) => match[2]);
 }
 
+/** Whether a title carries the quoted text: a label such as U1 as its first word, any other text anywhere. */
+function carries(title: string, quoted: string): boolean {
+  return /^[A-Z]+\d+[a-z]?$/.test(quoted) ? title.startsWith(`${quoted} `) : title.includes(quoted);
+}
+
 /**
  * Check 1: a name in backticks is a test file, and a text in double quotes
  * after it is part of a title in that file.
@@ -107,7 +112,7 @@ function unresolvedPins(rows: Row[], read: ReadFile): string[] {
         if (source === undefined) {
           problems.push(`${row.id}: no test file ${testFileOf(name)}`);
         }
-      } else if (titles !== undefined && !titles.some((each) => each.includes(title))) {
+      } else if (titles !== undefined && !titles.some((each) => carries(each, title))) {
         problems.push(`${row.id}: no test title holds "${title}"`);
       }
     }
@@ -124,23 +129,30 @@ function unbackedEvidence(rows: Row[]): string[] {
 
 /**
  * Check 3: every command title matches a phrase some row holds in backticks,
- * where … stands for any words, and every setting is named in backticks.
+ * where … stands for words a row also holds in backticks, and every setting
+ * is named in backticks.
  */
 function unlistedContributions(rows: Row[], manifest: Manifest): string[] {
-  const phrases = rows.flatMap((row) => [...row.line.matchAll(/`([^`]+)`/g)].map((match) => match[1]));
+  const phrasesOf = (row: Row) => [...row.line.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
   const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const patterns = phrases
-    .filter((phrase) => /^[A-Z]/.test(phrase))
-    .map((phrase) => new RegExp(`^${phrase.split('…').map(escaped).join('.+')}$`));
+  /** Whether a row holds a phrase the title matches, with the words … stands for in the same row. */
+  const covers = (row: Row, spoken: string) => {
+    const phrases = phrasesOf(row);
+    return phrases.some((phrase) => {
+      const match = new RegExp(`^${phrase.split('…').map(escaped).join('(.+)')}$`).exec(spoken);
+      return match !== null && match.slice(1).every((words) => phrases.includes(words));
+    });
+  };
   const problems: string[] = [];
   for (const { title } of manifest.contributes.commands) {
     const spoken = title.replace(/^[^:]+: /, '');
-    if (!patterns.some((pattern) => pattern.test(spoken))) {
+    if (!rows.some((row) => covers(row, spoken))) {
       problems.push(`no row covers the command "${spoken}"`);
     }
   }
+  const named = rows.flatMap(phrasesOf);
   for (const key of Object.keys(manifest.contributes.configuration.properties)) {
-    if (!phrases.includes(key) && !phrases.includes(key.replace(/^[^.]+\./, ''))) {
+    if (!named.includes(key) && !named.includes(key.replace(/^[^.]+\./, ''))) {
       problems.push(`no row names the setting ${key}`);
     }
   }
@@ -232,6 +244,18 @@ describe('Test the table of user actions against the code', () => {
     assert.deepStrictEqual(problemsOf(doc, grown, readFromRepository), [
       'no row covers the command "Swap the colors"',
       'no row names the setting LineNumberDeco.swapped',
+    ]);
+  });
+
+  it('Must fail when the manifest gains a command worded like the ones a row holds', () => {
+    const grown: Manifest = JSON.parse(JSON.stringify(manifest));
+    grown.contributes.commands.push({ command: 'line-number-deco.enablePulseForUser', title: 'LineNumberDeco: Enable pulse for user' });
+    assert.deepStrictEqual(problemsOf(doc, grown, readFromRepository), ['no row covers the command "Enable pulse for user"']);
+  });
+
+  it('Must fail when a row names a test by a label another test only starts with', () => {
+    assert.deepStrictEqual(problemsAfter('`ui-test/panel` "U1", "U2", "U4"', '`ui-test/panelApply` "U1"'), [
+      'L1: no test title holds "U1"',
     ]);
   });
 

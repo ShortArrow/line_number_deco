@@ -7,7 +7,7 @@ The last three columns say what backs each row today.
 - **Pinned by** names the test that fails if the behaviour changes, or says none. A name in backticks is a test file: `src/test` files are named without their `.test.ts`, and `ui-test` files, which drive a real VS Code, without their `src/` either. A text in double quotes after a name is part of the title of a test in that file.
 - **Today** says whether the extension does what Then says: same, differs, or not checked.
 - **Evidence** says how Today was established: by a test, by running the functions named with the input named, or by reading the code only.
-The `userActions` test holds the table to the code: every test file and title named under Pinned by exists, a row whose evidence is a test names the test, every command and setting in `package.json` appears in a row, and the summary below names exactly the rows that differ or are not checked. It cannot tell whether the test a row names asserts what the row's Then says; only a reader of both can.
+The `userActions` test holds the table to the code: every test file and title named under Pinned by exists, a row whose evidence is a test names the test, every command and setting in `package.json` appears in a row (a command by its title, with the words … stands for named in the same row), and the summary below names exactly the rows that differ or are not checked. It cannot tell whether the test a row names asserts what the row's Then says; only a reader of both can.
 
 ## Rows where today's behaviour differs from Then
 
@@ -77,8 +77,8 @@ The six pairs `Enable` and `Disable` of relative line numbers, rainbow, repeatin
 
 | Row | Given | When | Then | Pinned by | Today | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| SW1 | A folder is open | An `Enable … for workspace` or `Disable … for workspace` command runs | The workspace settings hold the value, the user settings are untouched, and the editors follow | `workspace/workspaceSave` "to the workspace, not to user settings" (all six pairs) | Same | Tests |
-| SW2 | Any window | An `Enable … for user` or `Disable … for user` command runs | The user settings hold the value | `settingCommands` "to user settings by the time" (all six pairs) | Same | Tests |
+| SW1 | A folder is open | An `Enable … for workspace` or `Disable … for workspace` command runs, where … is `relative line numbers`, `rainbow`, `repeating digits color`, `sequential digits color`, `multiples of five color` or `diagnostics color` | The workspace settings hold the value, the user settings are untouched, and the editors follow | `workspace/workspaceSave` "to the workspace, not to user settings" (all six pairs) | Same | Tests |
+| SW2 | Any window | An `Enable … for user` or `Disable … for user` command runs, where … is `relative line numbers`, `rainbow`, `repeating digits color`, `sequential digits color`, `multiples of five color` or `diagnostics color` | The user settings hold the value | `settingCommands` "to user settings by the time" (all six pairs) | Same | Tests |
 | SW3 | No folder is open | A `… for workspace` command runs | The user is told the workspace cannot be written, and the user settings are untouched (assumption; design-intent.md says it only of the panel) | None | Not checked | Code: the same write as C10, which a test shows failing with the user settings untouched |
 | SW4 | A switch is already on | Its `Enable` command runs again | Nothing changes and no error appears (assumption) | None | Same | Code: `updateSetting` writes the same value |
 | SW5 | The workspace holds off for a switch | Its `Enable … for user` command runs | The user settings hold on, and the editors stay off because the workspace value is in force (VS Code's rule) | None | Same | Code |
@@ -93,7 +93,7 @@ The eight `Update color of …` commands, each for workspace and for user.
 
 | Row | Given | When | Then | Pinned by | Today | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| C1 | A color is saved | An `Update color of … for workspace` or `Update color of … for user` command runs | A box names what the color paints and shows the saved color | `colorPrompt` "Must name what the color paints and show the saved color", `colorCommands` "must ask for the color of" | Same | Tests |
+| C1 | A color is saved | An `Update color of … for workspace` or `Update color of … for user` command runs, where … is `the rainbow center`, `the current line number`, `inactive line numbers`, `repeating digits`, `sequential digits`, `multiples of five`, `error lines` or `warning lines` | A box names what the color paints and shows the saved color | `colorPrompt` "Must name what the color paints and show the saved color", `colorCommands` "must ask for the color of" | Same | Tests |
 | C2 | The box is open | `#00bb00` is typed and confirmed | The color is written to the command's scope and a message says so | `colorCommands` "to user settings", `workspace/workspaceSave` "to the workspace, not to user settings", `colorPrompt` "Must announce a color once it is written" | Same | Tests |
 | C3 | The box is open | It is dismissed | Nothing is written and nothing is said | `colorPrompt` "Must write nothing when the box is dismissed" | Same | Test |
 | C4 | The box is open | It is confirmed empty | Nothing is written, so a color cannot be removed here | `colorPrompt` "Must write nothing when nothing is entered" | Same | Test |
