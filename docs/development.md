@@ -28,6 +28,8 @@ The `test` script runs `pretest` first, which is `pnpm run clean && pnpm run com
 
 On Linux the suite needs a display; CI runs it as `xvfb-run -a pnpm test`.
 
+Which test pins which action of a user, and which actions no test pins, is tabled in [user-actions.md](user-actions.md).
+
 To compile without testing, run `pnpm compile`. `pnpm package` is an alias for the compile step that `vsce` calls through `vscode:prepublish`.
 
 ## Measure test coverage

@@ -1,15 +1,20 @@
 import * as assert from 'assert';
 import { afterEach, describe, it } from 'mocha';
 import * as vscode from 'vscode';
-import { nameOfExtension } from '../config';
+import { getConfig, getRainbowMinimumContrast, nameOfExtension, Setting } from '../config';
+import { minimumContrastOf } from '../decorations';
 import { onDidPaint, Paint } from '../extension';
 import { buildPanelStateForTest } from '../panel';
 import { renderPanelHtml } from '../panelHtml';
 
 // settings.json is a text file, so a user can write a value of another type
 // than the manifest declares: a number where a color is expected, text where
-// a switch is expected. The first three tests record what VS Code then hands
-// the extension, which decides whether the cases after them can happen at all.
+// a switch is expected. The first three tests record what then reaches the
+// extension's two readers, the one the panel is built from and the one the
+// drawing uses. The tests named Today show what the extension does with such
+// a value today, which docs/user-actions.md marks as differing from what a
+// user expects; when one of these behaviours is changed on purpose, its test
+// and its row change with it.
 
 const WAIT_MS = 5000;
 
@@ -25,10 +30,37 @@ async function writeAsUser(setting: string, value: unknown): Promise<void> {
     .update(setting, value, vscode.ConfigurationTarget.Global);
 }
 
-/** What VS Code hands back for a setting, by each way the extension reads it. */
-function handedBack(setting: string): { inspected: unknown; got: unknown } {
-  const config = vscode.workspace.getConfiguration(nameOfExtension);
-  return { inspected: config.inspect(setting)?.globalValue, got: config.get(setting) };
+/**
+ * What reaches the extension for a user setting: the value the panel's state
+ * carries for the user scope, and the value the drawing reads.
+ *
+ * @param kind which list of the panel's state holds the setting
+ * @param key the key its row carries in the panel
+ * @param setting the setting as the drawing reads it
+ */
+function received(kind: 'rows' | 'toggles' | 'selects', key: string, setting: Setting): { panel: unknown; drawing: unknown } {
+  const entries: { key: string; values: { userValue?: unknown } }[] = buildPanelStateForTest()[kind];
+  return { panel: entries.find((entry) => entry.key === key)?.values.userValue, drawing: getConfig(setting) };
+}
+
+/** The last drawing of a new three-line document, shown after the given setup has run. */
+async function drawnAfter(setup: () => Promise<void>): Promise<Paint> {
+  const paints: Paint[] = [];
+  const subscription = onDidPaint((paint) => paints.push(paint));
+  try {
+    await setup();
+    const document = await vscode.workspace.openTextDocument({ content: 'a\nb\nc' });
+    await vscode.window.showTextDocument(document);
+    const own = () => paints.filter((paint) => paint.editor.document === document);
+    const deadline = Date.now() + WAIT_MS;
+    while (Date.now() < deadline && own().length === 0) {
+      await sleep(50);
+    }
+    assert.ok(own().length > 0, 'the editor was not drawn');
+    return own()[own().length - 1];
+  } finally {
+    subscription.dispose();
+  }
 }
 
 describe('Test settings written with a value of the wrong type', () => {
@@ -40,19 +72,29 @@ describe('Test settings written with a value of the wrong type', () => {
     }
   });
 
-  it('Given a color written as the number 0, When the extension reads it, Then VS Code hands the number through', async () => {
+  it('Given a color written as the number 0, When the extension reads it, Then the drawing gets the number and the panel gets no color', async () => {
     await writeAsUser('foreground', 0);
-    assert.deepStrictEqual(handedBack('foreground'), { inspected: 0, got: 0 }, `VS Code ${vscode.version}`);
+    assert.deepStrictEqual(received('rows', 'foreground', 'foreground'), { panel: undefined, drawing: 0 }, `VS Code ${vscode.version}`);
   });
 
   it('Given a switch written as the text "false", When the extension reads it, Then VS Code hands the text through', async () => {
     await writeAsUser('enableRainbow', 'false');
-    assert.deepStrictEqual(handedBack('enableRainbow'), { inspected: 'false', got: 'false' }, `VS Code ${vscode.version}`);
+    assert.deepStrictEqual(received('toggles', 'enableRainbow', 'enableRainbow'), { panel: 'false', drawing: 'false' }, `VS Code ${vscode.version}`);
   });
 
   it('Given the minimum contrast written as the number 3, When the extension reads it, Then VS Code hands the number through', async () => {
     await writeAsUser('rainbowMinimumContrast', 3);
-    assert.deepStrictEqual(handedBack('rainbowMinimumContrast'), { inspected: 3, got: 3 }, `VS Code ${vscode.version}`);
+    assert.deepStrictEqual(received('selects', `${nameOfExtension}.rainbowMinimumContrast`, 'rainbowMinimumContrast'), { panel: 3, drawing: 3 }, `VS Code ${vscode.version}`);
+  });
+
+  it('Today the minimum contrast written as the number 3 holds the rainbow to 4.5', async () => {
+    await writeAsUser('rainbowMinimumContrast', 3);
+    assert.strictEqual(minimumContrastOf(getRainbowMinimumContrast()), 4.5);
+  });
+
+  it('Today relative numbers switched off with the text "false" are still drawn', async () => {
+    const paint = await drawnAfter(() => writeAsUser('enableRelativeLine', 'false'));
+    assert.strictEqual(paint.decorations.length, 3, 'the text "false" turned the numbers off');
   });
 
   it('Given a color written as the number 0, When the settings panel is built, Then it is built and the row shows no saved color', async () => {
@@ -68,21 +110,7 @@ describe('Test settings written with a value of the wrong type', () => {
   });
 
   it('Given a color written as the number 0, When an editor is shown, Then its line numbers are still drawn', async () => {
-    const paints: Paint[] = [];
-    const subscription = onDidPaint((paint) => paints.push(paint));
-    try {
-      await writeAsUser('foreground', 0);
-      const document = await vscode.workspace.openTextDocument({ content: 'a\nb\nc' });
-      await vscode.window.showTextDocument(document);
-      const deadline = Date.now() + WAIT_MS;
-      const own = () => paints.filter((paint) => paint.editor.document === document);
-      while (Date.now() < deadline && own().length === 0) {
-        await sleep(50);
-      }
-      assert.ok(own().length > 0, 'the editor was not drawn');
-      assert.strictEqual(own()[own().length - 1].decorations.length, 3, 'not every line got its number');
-    } finally {
-      subscription.dispose();
-    }
+    const paint = await drawnAfter(() => writeAsUser('foreground', 0));
+    assert.strictEqual(paint.decorations.length, 3, 'not every line got its number');
   });
 });
