@@ -234,6 +234,15 @@ export async function handlePanelMessage(
     deps.postState();
     return;
   }
+  if ((panelMessage as { type: string }).type === "clear") {
+    const clear = panelMessage as unknown as { key: string; scope: string };
+    if (!deps.isColorKey(clear.key) || !isPanelScope(clear.scope)) {
+      return;
+    }
+    await deps.save(clear.key, undefined as unknown as string, clear.scope);
+    deps.postState();
+    return;
+  }
   if (panelMessage.type === "apply" || panelMessage.type === "applyToggle") {
     if (!isPanelKey(panelMessage.key) || !isPanelScope(panelMessage.scope)) {
       return;

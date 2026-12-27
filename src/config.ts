@@ -36,7 +36,8 @@ type SettingOf<T> = {
 
 export function getConfig<K extends Setting>(key: K) {
   const config = vscode.workspace.getConfiguration(nameOfExtension);
-  return config.get(key, settingDefaults[key]);
+  const value: unknown = config.get(key, settingDefaults[key]);
+  return (typeof value === typeof settingDefaults[key] ? value : settingDefaults[key]) as (typeof settingDefaults)[K];
 }
 
 /**

@@ -232,6 +232,7 @@ function showInHexField(key: string, hex: string) {
   if (field !== document.activeElement) {
     field.value = hex;
   }
+  field.dataset.shown = hex;
   field.classList.remove("invalid");
 }
 document.querySelectorAll('input[type="color"]').forEach((element) => {
@@ -280,6 +281,10 @@ document.querySelectorAll("button[data-apply]").forEach((element) => {
     const key = button.dataset.apply as string;
     if (selectedValue(key) === undefined) {
       const field = hexFieldOf(key);
+      if (field && field.value.trim() === "") {
+        post({ type: "clear", key: key, scope: scope() });
+        return;
+      }
       if (colorToApply(field ? field.value : "") === undefined) {
         field?.classList.toggle("invalid", field.value.trim() !== "");
         return;
@@ -338,6 +343,11 @@ document.querySelectorAll<HTMLElement>(".footer").forEach((footer) => {
 });
 document.querySelectorAll("button[data-apply-all]").forEach((button) => {
   button.addEventListener("click", () => {
+    document.querySelectorAll("[data-hex-for].invalid").forEach((element) => {
+      const key = (element as HTMLElement).dataset.hexFor as string;
+      const seq = post({ type: "resetRow", key: key });
+      edits = { ...edits, [key]: { value: undefined, seq: seq } };
+    });
     markBusy(Object.keys(shownPending()), post({ type: "applyAll", scope: scope() }));
   });
 });

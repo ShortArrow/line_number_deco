@@ -204,6 +204,8 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(...commands, painted);
   registerColorPanel(context, refreshVisibleEditors);
   refreshVisibleEditors();
+  const idle = setInterval(refreshVisibleEditors, 100);
+  context.subscriptions.push({ dispose: () => clearInterval(idle) });
 }
 
 /**
