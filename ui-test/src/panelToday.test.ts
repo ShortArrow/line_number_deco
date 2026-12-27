@@ -175,6 +175,58 @@ describe("settings panel today", function () {
     await view?.switchBack();
   });
 
+  async function shownInPicker(key: string): Promise<string> {
+    return await driver().executeScript<string>(
+      "return document.querySelector('input[type=\"color\"][data-key=\"' + arguments[0] + '\"]').value;",
+      key
+    );
+  }
+
+  async function fieldIsInvalid(key: string): Promise<boolean> {
+    const field = await element(`[data-hex-for="${key}"]`);
+    return ((await field.getAttribute("class")) ?? "").split(/\s+/).includes("invalid");
+  }
+
+  it("U19 shows a picked color in the hex field and saves nothing", async function () {
+    const key = "foreground";
+    const before = saved(key);
+    await pick(key, "#223344");
+    await driver().sleep(settleMs);
+    assert.strictEqual(await shownHex(key), "#223344", "the hex field does not show the picked color");
+    assert.strictEqual(await rowIsPending(key), true);
+    assert.strictEqual(saved(key), before, "picking a color saved it");
+  });
+
+  it("U20 marks a field invalid for text that is no hex color and keeps the staged color", async function () {
+    const key = "activeForeground";
+    written.add(key);
+    await pick(key, "#223344");
+    for (const text of ["#12", "#fff", "red"]) {
+      await type(key, text);
+      assert.strictEqual(await fieldIsInvalid(key), true, `the field is not marked invalid for ${text}`);
+    }
+    await type(key, "");
+    await clickInView(await element("button[data-apply-all]"));
+    await waitForSaved(key, "#223344");
+  });
+
+  it("U21 saves nothing and marks the field invalid when Apply is clicked on text that is no hex color", async function () {
+    const key = "centerColorOfRainbow";
+    const before = saved(key);
+    await type(key, "red");
+    await clickInView(await element(`button[data-apply="${key}"]`));
+    await driver().sleep(settleMs);
+    assert.strictEqual(saved(key), before, "Apply saved text that is no hex color");
+    assert.strictEqual(await fieldIsInvalid(key), true, "the field is not marked invalid after Apply");
+  });
+
+  it("U22 shows a saved css color name in the field and black in the picker", async function () {
+    const key = "foreground";
+    await editSettingsFile({ [key]: "red" });
+    assert.strictEqual(await shownHex(key), "red", "the field does not show the saved name");
+    assert.strictEqual(await shownInPicker(key), "#000000");
+  });
+
   it("U12 today a switch flipped on and back off stays marked, and its Apply writes off", async function () {
     const key = "enableSequentialDigits";
     written.add(key);
