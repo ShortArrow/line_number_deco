@@ -51,16 +51,17 @@ function colorOrThemeColor(key: SettingOf<string>, themeColor: string) {
     return preview;
   }
   const config = getConfig(key);
-  return config !== "" ? config : new vscode.ThemeColor(themeColor);
+  return config.trim() !== "" ? config : new vscode.ThemeColor(themeColor);
 }
 
 /** A switch as the editors draw it: the state the panel is staging, else the saved one. */
 function stagedOrSaved(key: SettingOf<boolean>) {
-  return getPreviewToggle(key) ?? getConfig(key);
+  const saved: unknown = getConfig(key);
+  return getPreviewToggle(key) ?? (saved === "false" ? false : (saved as boolean));
 }
 
 export function getInactiveLineNumberColor() {
-  return colorOrThemeColor("foreground", "LineNumberDeco.foreground");
+  return colorOrThemeColor("foreground", "editorLineNumber.foreground");
 }
 
 export function getActiveLineNumberColor() {

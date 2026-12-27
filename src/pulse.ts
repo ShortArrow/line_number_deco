@@ -1,5 +1,5 @@
 /** One breath of the diagnostic pulse: about two-thirds of a flash per second, far below WCAG 2.3.1's three. */
-export const PULSE_PERIOD_MS = 1600;
+export const PULSE_PERIOD_MS = 1500;
 
 /** How far a breath dims the number at its lowest, kept high enough to read. */
 const DIMMEST_OPACITY = 0.55;

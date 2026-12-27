@@ -147,6 +147,14 @@ document
   .forEach((element) => {
     const input = element as HTMLInputElement;
     input.addEventListener("change", () => {
+      const key = input.dataset.toggle as string;
+      const own = (state.toggles || []).find((toggle) => toggle.key === key);
+      if (input.checked === (shownForScope(key, own?.values, {}).value === true)) {
+        const seq = post({ type: "resetRow", key: key });
+        edits = { ...edits, [key]: { value: undefined, seq: seq } };
+        renderState();
+        return;
+      }
       markPending(input.dataset.toggle as string, true);
       postStaged("previewToggle", input.dataset.toggle as string, input.checked);
     });
@@ -229,9 +237,7 @@ function showInHexField(key: string, hex: string) {
   if (!field) {
     return;
   }
-  if (field !== document.activeElement) {
-    field.value = hex;
-  }
+  void hex;
   field.classList.remove("invalid");
 }
 document.querySelectorAll('input[type="color"]').forEach((element) => {
@@ -267,6 +273,13 @@ document.querySelectorAll("[data-select-for]").forEach((element) => {
   segment.addEventListener("click", () => {
     const key = segment.dataset.selectFor as string;
     const value = segment.dataset.value;
+    const own = (state.selects || []).find((select) => select.key === key);
+    if (value === shownForScope(key, own?.values, {}).value) {
+      const seq = post({ type: "resetRow", key: key });
+      edits = { ...edits, [key]: { value: undefined, seq: seq } };
+      renderState();
+      return;
+    }
     markSelected(key, value);
     markPending(key, true);
     // Staged only. The extension repaints a select it draws itself; the
@@ -281,7 +294,6 @@ document.querySelectorAll("button[data-apply]").forEach((element) => {
     if (selectedValue(key) === undefined) {
       const field = hexFieldOf(key);
       if (colorToApply(field ? field.value : "") === undefined) {
-        field?.classList.toggle("invalid", field.value.trim() !== "");
         return;
       }
     }
@@ -303,7 +315,6 @@ document.querySelectorAll("[data-hex-for]").forEach((element) => {
     const key = field.dataset.hexFor as string;
     const hex = field.value.trim();
     if (!isHexColor(hex)) {
-      field.classList.add("invalid");
       return;
     }
     field.classList.remove("invalid");
@@ -439,7 +450,7 @@ function renderState() {
     if (field) {
       const text = hexFieldText(field === document.activeElement, field.dataset.shown, color);
       if (text !== undefined) {
-        field.value = text;
+        field.value = pickerColor(text);
         field.classList.remove("invalid");
       }
       field.dataset.shown = color;

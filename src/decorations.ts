@@ -122,7 +122,7 @@ export function isMultipleOfFive(distance: number): boolean {
  * (1.4.6). An option the setting does not offer falls back to 4.5, its default.
  */
 export function minimumContrastOf(option: string): number | undefined {
-  switch (option) {
+  switch (String(option)) {
     case "off":
       return undefined;
     case "3":

@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
-import { getConfig, nameOfExtension, Setting, settingDefaults } from "./config";
+import { nameOfExtension, Setting, settingDefaults } from "./config";
+import { isHexColor } from "./hexColor";
 
 /** Where a command writes: the user's settings or the open workspace's. */
 export type Scope = "user" | "workspace";
@@ -76,13 +77,24 @@ export async function promptForColor(
   scope: Scope,
   io: PromptIo = vsCodeIo
 ) {
-  const preValue = getConfig(key) || settingDefaults[key];
+  const inspected = vscode.workspace.getConfiguration(nameOfExtension).inspect<string>(key);
+  const own = scope === "user" ? inspected?.globalValue : inspected?.workspaceValue;
+  const preValue = own || settingDefaults[key];
   const options: vscode.InputBoxOptions = {
     prompt: `Please input color code at ${subject}`,
     placeHolder: preValue,
   };
-  const result = (await io.ask(options)) || preValue;
-  if (result === preValue) {
+  const answer = await io.ask(options);
+  if (answer === undefined) {
+    io.tell("Nothing was changed");
+    return;
+  }
+  if (answer === "") {
+    await writeSetting(key, undefined, scope);
+    return;
+  }
+  const result = answer.trim();
+  if (!isHexColor(result) || result === preValue) {
     return;
   }
   await updateSetting(key, result, scope);

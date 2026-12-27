@@ -83,6 +83,10 @@ function scopeValuesOf<T>(section: string, name: string): ScopeValues<T> {
   };
 }
 
+function coerced<T>(values: ScopeValues<unknown>, to: (value: unknown) => T | undefined): ScopeValues<T> {
+  return { defaultValue: to(values.defaultValue), userValue: to(values.userValue), workspaceValue: to(values.workspaceValue) };
+}
+
 /** Whether a folder is open, without which there are no Workspace settings to write. */
 function hasWorkspace(): boolean {
   return (vscode.workspace.workspaceFolders ?? []).length > 0;
@@ -93,7 +97,7 @@ function currentToggles(): PanelToggle[] {
   return toggles.map(({ key, label }) => ({
     key,
     label,
-    values: scopeValuesOf<boolean>(nameOfExtension, key),
+    values: coerced(scopeValuesOf<unknown>(nameOfExtension, key), (value) => (value === "false" ? false : typeof value === "boolean" ? value : undefined)),
   }));
 }
 
@@ -103,7 +107,7 @@ function currentSelects(): PanelSelect[] {
     key: selectKeyOf(select),
     section: select.drawsItself ? "editor" : "decorations",
     label: select.label,
-    values: scopeValuesOf<string>(select.section, select.name),
+    values: coerced(scopeValuesOf<unknown>(select.section, select.name), (value) => (value === undefined ? undefined : String(value))),
     options: [...select.options],
   }));
 }
@@ -118,7 +122,7 @@ function currentRows(): PanelRow[] {
   return labels.map(({ key, label, themeColor }) => ({
     key,
     label,
-    values: scopeValuesOf<string>(nameOfExtension, key),
+    values: coerced(scopeValuesOf<unknown>(nameOfExtension, key), (value) => (typeof value === "string" ? value : undefined)),
     themeColor,
   }));
 }

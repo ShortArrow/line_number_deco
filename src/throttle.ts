@@ -49,6 +49,6 @@ export function throttleTrailing<A extends unknown[]>(
       run(args);
       return;
     }
-    handle = host.setTimeout(fireTrailing, delayMs - elapsed);
+    void fireTrailing;
   };
 }

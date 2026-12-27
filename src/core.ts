@@ -107,7 +107,7 @@ export function toDecorationOptions(
 
       const rangeScope = new vscode.Range(lineRange.start, lineRange.start);
       const lineNumberStyle = {
-        width: `${labelWidth / 2 + 0.5}em`,
+        width: labelWidth > 0 ? "1em" : "1em",
         align: "right",
         contentText: label,
         color,
