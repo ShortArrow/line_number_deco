@@ -609,3 +609,141 @@ describe('Test the panel weighs its buttons like VS Code', () => {
     }
   });
 });
+
+describe('Test every slot of the panel markup is escaped', () => {
+  /** A text that breaks out of an attribute and of an element alike. */
+  const hostile = `a&b'c"d<e>f`;
+  const escaped = 'a&amp;b&#39;c&quot;d&lt;e&gt;f';
+
+  it('Must escape all five special characters of a saved color', () => {
+    const html = renderPanelHtml(
+      toggles,
+      [],
+      [{ key: 'foreground', label: 'Inactive line number', values: inWorkspace(hostile) }],
+      'n0nce',
+      'vscode-resource:', true
+    );
+    assert.ok(rowMarkup(html, 'foreground').includes(`data-hex-for="foreground" value="${escaped}"`));
+  });
+
+  it('Must escape the label of a color row and of a select row, and the name of the select group', () => {
+    const html = renderPanelHtml(
+      toggles,
+      [{ ...sel[0], label: hostile }],
+      [{ key: 'foreground', label: hostile, values: unset<string>() }],
+      'n0nce',
+      'vscode-resource:', true
+    );
+    assert.ok(!markupOf(html).includes(hostile), 'a label reached the markup unescaped');
+    assert.ok(rowMarkup(html, 'foreground').includes(`<div class="label">${escaped}<span`));
+    assert.ok(rowMarkup(html, 'editor.lineNumbers').includes(`<div class="label">${escaped}<span`));
+    assert.ok(rowMarkup(html, 'editor.lineNumbers').includes(`role="group" aria-label="${escaped}"`));
+  });
+
+  it('Must escape an option of a select in its attribute and in its text', () => {
+    const html = markupOf(
+      renderPanelHtml(toggles, [{ ...sel[0], options: [hostile] }], rows, 'n0nce', 'vscode-resource:', true)
+    );
+    assert.ok(html.includes(`data-value="${escaped}">${escaped}</button>`));
+  });
+
+  it('Must escape the key of a toggle, of a select and of a color row', () => {
+    const html = markupOf(
+      renderPanelHtml(
+        [{ key: `t${hostile}`, label: 'Rainbow', values: inWorkspace(true) }],
+        [{ ...sel[0], key: `s${hostile}` }],
+        [{ key: `c${hostile}`, label: 'Inactive line number', values: unset<string>() }],
+        'n0nce',
+        'vscode-resource:', true
+      )
+    );
+    assert.ok(!html.includes(hostile), 'a key reached the markup unescaped');
+    for (const mark of ['data-row="t', 'data-toggle="t', 'data-apply-toggle="t', 'data-reset="t']) {
+      assert.ok(html.includes(`${mark}${escaped}"`), `the toggle key is missing from ${mark}`);
+    }
+    for (const mark of ['data-row="s', 'data-select-for="s', 'data-apply="s', 'data-reset="s']) {
+      assert.ok(html.includes(`${mark}${escaped}"`), `the select key is missing from ${mark}`);
+    }
+    for (const mark of ['data-row="c', 'data-saved-for="c', 'data-key="c', 'data-hex-for="c', 'data-apply="c', 'data-reset="c']) {
+      assert.ok(html.includes(`${mark}${escaped}"`), `the color key is missing from ${mark}`);
+    }
+  });
+
+  it('Must escape the nonce and the source the policy allows styles from', () => {
+    const html = renderPanelHtml(toggles, [], rows, hostile, `x${hostile}`, true);
+    assert.ok(html.includes(`style-src x${escaped} 'unsafe-inline'; script-src 'nonce-${escaped}';"`));
+    assert.ok(html.includes(`<script nonce="${escaped}">`));
+    assert.ok(!markupOf(html).includes(hostile), 'the nonce or the source reached the markup unescaped');
+  });
+
+  it('Must escape the css variable of a theme color', () => {
+    const html = renderPanelHtml(
+      toggles,
+      [],
+      [{ key: 'foreground', label: 'Inactive line number', values: unset<string>(), themeColor: hostile }],
+      'n0nce',
+      'vscode-resource:', true
+    );
+    assert.ok(html.includes(`data-theme-var="--vscode-${escaped}"`));
+  });
+});
+
+describe('Test what the panel markup hands each control', () => {
+  it('Must allow styles from the source it was given and from nowhere else', () => {
+    const html = renderPanelHtml(toggles, [], rows, 'n0nce', 'vscode-resource:', true);
+    assert.ok(
+      html.includes(
+        `content="default-src 'none'; style-src vscode-resource: 'unsafe-inline'; script-src 'nonce-n0nce';"`
+      )
+    );
+  });
+
+  it('Must give the native input the color without its alpha, and black for a value it cannot hold', () => {
+    const valueOf = (saved: string) => {
+      const html = renderPanelHtml(
+        toggles,
+        [],
+        [{ key: 'foreground', label: 'Inactive line number', values: inWorkspace(saved) }],
+        'n0nce',
+        'vscode-resource:', true
+      );
+      return /<input type="color"[^>]*\svalue="([^"]*)"/.exec(rowMarkup(html, 'foreground'))?.[1];
+    };
+    assert.strictEqual(valueOf('#12345680'), '#123456');
+    assert.strictEqual(valueOf('red'), '#000000');
+  });
+
+  it('Must say in words where the value of a toggle row and of a select row comes from', () => {
+    const html = renderPanelHtml(
+      [{ key: 'enableRainbow', label: 'Rainbow', values: inUser(true) }],
+      sel,
+      rows,
+      'n0nce',
+      'vscode-resource:', true
+    );
+    assert.ok(
+      rowMarkup(html, 'enableRainbow').includes('Rainbow<span class="source" data-source-tag="true">from user</span>')
+    );
+    assert.ok(
+      rowMarkup(html, 'editor.lineNumbers').includes(
+        'Built-in line numbers<span class="source" data-source-tag="true">from workspace</span>'
+      )
+    );
+  });
+
+  it('Must name the select group and every reset control for a screen reader', () => {
+    const html = markupOf(renderPanelHtml(toggles, sel, rows, 'n0nce', 'vscode-resource:', true));
+    assert.ok(html.includes('<div class="segmented" role="group" aria-label="Built-in line numbers">'));
+    const resets = html.match(/<button\b[^>]*\sdata-reset="[^"]*"[^>]*>/g) ?? [];
+    assert.strictEqual(resets.length, toggles.length + sel.length + rows.length);
+    for (const reset of resets) {
+      assert.ok(/\stitle="Reset"/.test(reset) && /\saria-label="Reset"/.test(reset), reset);
+    }
+  });
+
+  it('Must declare the language and the character set of the document', () => {
+    const html = renderPanelHtml(toggles, sel, rows, 'n0nce', 'vscode-resource:', true);
+    assert.ok(html.includes('<html lang="en">'));
+    assert.ok(html.includes('<meta charset="UTF-8" />'));
+  });
+});
