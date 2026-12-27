@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { defaultCenterColorOfRainbow } from "./decorations";
 import { getPreviewColor, getPreviewToggle } from "./preview";
 
 export const nameOfExtension = "LineNumberDeco";
@@ -9,7 +10,7 @@ export const nameOfExtension = "LineNumberDeco";
  */
 export const settingDefaults = {
   enableRelativeLine: true,
-  centerColorOfRainbow: "#0000ff",
+  centerColorOfRainbow: defaultCenterColorOfRainbow,
   foregroundColorOfRepeatingDigits: "",
   foregroundColorOfSequentialDigits: "",
   foregroundColorOfMultiplesOfFive: "",

@@ -354,6 +354,42 @@ describe('Test multiples of five colors on line numbers', () => {
   });
 });
 
+describe('Test a rainbow center that does not read as a color', () => {
+  const lineIndexes = Array.from({ length: 16 }, (_, index) => index + 1);
+  const rainbow = { activeLineNumber: 0, enableRainbow: true };
+  const readable = { ...rainbow, rainbowContrast: { background: '#ffffff', ratio: 4.5 } };
+
+  for (const center of ['', 'red', '#fff', '#12345', '#gggggg', 'rgb(0, 0, 255)', 5 as unknown as string]) {
+    it(`Must paint the rainbow of the default center for ${JSON.stringify(center)}`, () => {
+      assert.deepStrictEqual(
+        colorsOf(lineIndexes, { ...rainbow, centerColorOfRainbow: center }),
+        colorsOf(lineIndexes, { ...rainbow, centerColorOfRainbow: '#0000ff' })
+      );
+      assert.deepStrictEqual(
+        colorsOf(lineIndexes, { ...readable, centerColorOfRainbow: center }),
+        colorsOf(lineIndexes, { ...readable, centerColorOfRainbow: '#0000ff' })
+      );
+    });
+  }
+
+  it('Must read a center with an alpha channel as the color in front of it', () => {
+    assert.deepStrictEqual(
+      colorsOf(lineIndexes, { ...rainbow, centerColorOfRainbow: '#ff880080' }),
+      colorsOf(lineIndexes, { ...rainbow, centerColorOfRainbow: '#ff8800' })
+    );
+  });
+
+  it('Must hand the editor a six digit color on every rainbow line, whatever the center', () => {
+    for (const center of ['', 'red', '#fff', '#0000ff', '#ff880080']) {
+      for (const settings of [rainbow, readable]) {
+        for (const color of colorsOf(lineIndexes, { ...settings, centerColorOfRainbow: center })) {
+          assert.match(color as string, /^#[0-9a-f]{6}$/, `center ${JSON.stringify(center)}`);
+        }
+      }
+    }
+  });
+});
+
 describe('Test the background the rainbow is kept readable against', () => {
   const cases: [string, number, string][] = [
     ['light', 1, '#ffffff'],
