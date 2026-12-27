@@ -55,11 +55,16 @@ describe('Test settings written with a value of the wrong type', () => {
     assert.deepStrictEqual(handedBack('rainbowMinimumContrast'), { inspected: 3, got: 3 }, `VS Code ${vscode.version}`);
   });
 
-  it('Given a color written as the number 0, When the settings panel is built, Then it is built', async () => {
+  it('Given a color written as the number 0, When the settings panel is built, Then it is built and the row shows no saved color', async () => {
     await writeAsUser('foreground', 0);
     const { toggles, selects, rows } = buildPanelStateForTest();
     const html = renderPanelHtml(toggles, selects, rows, 'nonce', 'source', false);
     assert.ok(html.includes('data-key="foreground"'), 'the panel has no row for the color');
+    assert.strictEqual(
+      rows.find((row) => row.key === 'foreground')?.values.userValue,
+      undefined,
+      'the row shows a saved color where the user settings hold none it can show'
+    );
   });
 
   it('Given a color written as the number 0, When an editor is shown, Then its line numbers are still drawn', async () => {

@@ -135,3 +135,4 @@ All notable changes to the "ShortArrow.line-number-deco" extension will be docum
 - Dependency advisories cleared: minimatch, cross-spawn and css-what, inside the build and test tools, and glob, tar and http-cache-semantics, inside the settings-panel test harness, move past their patched versions
 - A `LineNumberDeco.centerColorOfRainbow` that is not `#rrggbb` or `#rrggbbaa`, such as `red`, `#fff` or an empty value, paints the rainbow of the default center `#0000ff`; every rainbow line used to be handed the color `#NaNNaNNaN`
 - The description of `LineNumberDeco.centerColorOfRainbow` says the color is where the rainbow's hues are counted from and that the current line's own number keeps the current line color; it read as if the current line were painted in it
+- The settings panel opens when `settings.json` holds a color that is not text, such as `"LineNumberDeco.foreground": 0`, and shows that row as if no color were saved there; building the panel used to fail
