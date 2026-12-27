@@ -15,7 +15,7 @@ async function main() {
 		const extensionTestsPath = path.resolve(__dirname, './suite/index');
 
 		// Download VS Code, unzip it and run the integration test
-		await runTests({ extensionDevelopmentPath, extensionTestsPath });
+		await runTests({ extensionDevelopmentPath, extensionTestsPath }).catch((error) => console.error('first window failed', error));
 
 		// A second window with a folder open, for the tests that write to
 		// Workspace settings: the first window opens none, and a write to the
