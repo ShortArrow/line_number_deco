@@ -322,6 +322,16 @@ async function saveStaged(
   deps.postState();
 }
 
+/**
+ * Whether a handled message is answered with a state message: every message
+ * is, except a preview whose handler asked for none.
+ * @param message the message that was handled
+ * @param handlerAskedForState whether its handler asked for a state message
+ */
+export function isAnswered(message: unknown, handlerAskedForState: boolean): boolean {
+  return handlerAskedForState || !isQuietPreview(message);
+}
+
 /** How far the extension has got in one webview instance's numbered messages. */
 interface Acknowledgement {
   instance: string;
@@ -512,7 +522,7 @@ class ColorPanelProvider implements vscode.WebviewViewProvider {
    * so it carries the acknowledgement of the message that caused it.
    */
   private async handle(message: unknown) {
-    let answer = !isQuietPreview(message);
+    let handlerAskedForState = false;
     await handlePanelMessage(message, {
       isColorKey: isKnownKey,
       isToggleKey: isKnownToggle,
@@ -522,7 +532,7 @@ class ColorPanelProvider implements vscode.WebviewViewProvider {
       save: savePanelSetting,
       refresh: () => this.refresh(),
       postState: () => {
-        answer = true;
+        handlerAskedForState = true;
       },
       showError: (text) => {
         void vscode.window.showErrorMessage(text);
@@ -530,7 +540,7 @@ class ColorPanelProvider implements vscode.WebviewViewProvider {
       saving: this.saving,
     });
     this.acknowledged = acknowledgementOf(message) ?? this.acknowledged;
-    if (answer) {
+    if (isAnswered(message, handlerAskedForState)) {
       this.postState();
     }
   }
