@@ -185,4 +185,12 @@ describe('Test a color that has no hue', () => {
     assert.ok(r === g && g === b, `${adjusted} is not a gray`);
     assert.ok(contrastRatio(adjusted, '#ffffff') >= 4.5, `${adjusted}`);
   });
+
+  it('Must end at white on a dark background when no lightness reaches the ratio', () => {
+    assert.strictEqual(withMinimumContrast('#0000ff', '#1e1e1e', 21), '#ffffff');
+  });
+
+  it('Must end at black on a light background when no lightness reaches the ratio', () => {
+    assert.strictEqual(withMinimumContrast('#ffff00', '#f0f0f0', 21), '#000000');
+  });
 });
