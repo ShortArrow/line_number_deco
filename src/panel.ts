@@ -83,23 +83,6 @@ function scopeValuesOf<T>(section: string, name: string): ScopeValues<T> {
   };
 }
 
-/**
- * The same scopes, with every value that is not text left out, as if that
- * scope did not hold the setting.
- *
- * `settings.json` is a text file, and VS Code hands the extension whatever a
- * user wrote there: a color written as `0` arrives as a number, which a color
- * row cannot show.
- */
-function textOnly(values: ScopeValues<unknown>): ScopeValues<string> {
-  const text = (value: unknown) => (typeof value === "string" ? value : undefined);
-  return {
-    defaultValue: text(values.defaultValue),
-    userValue: text(values.userValue),
-    workspaceValue: text(values.workspaceValue),
-  };
-}
-
 /** Whether a folder is open, without which there are no Workspace settings to write. */
 function hasWorkspace(): boolean {
   return (vscode.workspace.workspaceFolders ?? []).length > 0;
@@ -135,7 +118,7 @@ function currentRows(): PanelRow[] {
   return labels.map(({ key, label, themeColor }) => ({
     key,
     label,
-    values: textOnly(scopeValuesOf<unknown>(nameOfExtension, key)),
+    values: scopeValuesOf<string>(nameOfExtension, key),
     themeColor,
   }));
 }
