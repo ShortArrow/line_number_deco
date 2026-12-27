@@ -10,20 +10,32 @@ The last three columns say what backs each row today.
 
 ## Rows where today's behaviour differs from Then
 
-| Row | What the user expects | What happens today |
+Against what a document tells the user:
+
+| Row | What the user was told | What happens today |
 | --- | --- | --- |
-| C6 | Typing a color into a "for user" command saves it for the user | Nothing is saved and nothing is said when the workspace already holds that same color |
+| C6 | A "for user" command writes to the user settings (commands.md) | Nothing is saved and nothing is said when the workspace already holds the color that was typed |
+| K6 | An empty color uses the theme color, and every setting is editable from the panel (settings.md) | Emptying a color field and applying saves nothing; a saved color can be removed only in `settings.json` |
+| K7 | A hex field the user is typing in is rewritten only when the value its row shows changes (panel-staging.md) | A state message can overwrite the typing when the picker was moved just before; read from the code, not reproduced |
+
+Against an assumption of this table, where no document says what to expect:
+
+| Row | Assumed expectation | What happens today |
+| --- | --- | --- |
 | C7 | The box of a "for user" command shows the user's saved color | It shows the color in force, which is the workspace's when the workspace holds one |
 | C8 | Text that is not a color is refused | It is saved as typed and announced as an updated color |
 | T4, L4 | A switch flipped back, or an option picked that is already saved, leaves the row unchanged | The row is marked as changed, and Apply writes the value into the selected scope |
 | K5 | Apply all does not save a color row whose field shows text that is not a color | It saves the color staged before the field was edited |
-| K6 | Emptying a color field and applying returns the row to the theme color | Nothing is saved; a saved color can be removed only in `settings.json` |
-| K7 | Text being typed into a hex field is not overwritten | A state message can overwrite it when the picker was moved just before |
+
+Resting on one premise that is not checked, that VS Code hands a value of the wrong type through to the extension:
+
+| Row | Assumed expectation | What the extension's functions do with such a value |
+| --- | --- | --- |
 | J4 | With `rainbowMinimumContrast` written as a number, the panel can still set it | A picked option loses its mark and the row's Apply does nothing; only Apply all saves it |
 | J5 | A switch written as the text `"false"` is off | Any text counts as on, while the panel shows the switch off |
 | J6 | With a color written as a number, the panel still opens | Building the panel fails |
 
-Rows W3, W6, C11 and C12 are not checked: nothing shows what the user is told when a command cannot write.
+Not checked at all: S3, S4, S5, E14 and E18, and what the user is told when a command cannot write (SW3, SW6, C10, C11).
 
 ## Starting and stopping
 
@@ -64,13 +76,13 @@ The six pairs `Enable` and `Disable` of relative line numbers, rainbow, repeatin
 
 | Row | Given | When | Then | Pinned by | Today | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| W1 | A folder is open | An `Enable … for workspace` or `Disable … for workspace` command runs | The workspace settings hold the value, the user settings are untouched, and the editors follow | `workspace/workspaceSave` (all six pairs) | Same | Tests |
-| W2 | Any window | An `Enable … for user` or `Disable … for user` command runs | The user settings hold the value | `settingCommands` (all six pairs) | Same | Tests |
-| W3 | No folder is open | A `… for workspace` command runs | The user is told the workspace cannot be written, and the user settings are untouched (assumption; design-intent.md says it only of the panel) | None | Not checked | None |
-| W4 | A switch is already on | Its `Enable` command runs again | Nothing changes and no error appears (assumption) | None | Same | Code: `updateSetting` writes the same value |
-| W5 | The workspace holds off for a switch | Its `Enable … for user` command runs | The user settings hold on, and the editors stay off because the workspace value is in force (VS Code's rule) | None | Same | Code |
-| W6 | The settings file cannot be written: it is read-only, or it has a syntax error or unsaved edits | A switch command runs | The user is told the write failed (assumption: VS Code's convention) | None | Not checked | Code: `updateSetting` lets the failure reach VS Code |
-| W7 | A switch is staged in the panel | A command sets the same switch | The setting is saved; the editors and the row keep showing the staged value until it is applied or reset (panel-staging.md) | None | Same | Code: `stagedOrSaved` reads the staged value first |
+| SW1 | A folder is open | An `Enable … for workspace` or `Disable … for workspace` command runs | The workspace settings hold the value, the user settings are untouched, and the editors follow | `workspace/workspaceSave` (all six pairs) | Same | Tests |
+| SW2 | Any window | An `Enable … for user` or `Disable … for user` command runs | The user settings hold the value | `settingCommands` (all six pairs) | Same | Tests |
+| SW3 | No folder is open | A `… for workspace` command runs | The user is told the workspace cannot be written, and the user settings are untouched (assumption; design-intent.md says it only of the panel) | None | Not checked | Code: the same write as C10, which a test shows failing with the user settings untouched |
+| SW4 | A switch is already on | Its `Enable` command runs again | Nothing changes and no error appears (assumption) | None | Same | Code: `updateSetting` writes the same value |
+| SW5 | The workspace holds off for a switch | Its `Enable … for user` command runs | The user settings hold on, and the editors stay off because the workspace value is in force (VS Code's rule) | None | Same | Code |
+| SW6 | The settings file cannot be written: it is read-only, or it has a syntax error or unsaved edits | A switch command runs | The user is told the write failed (assumption: VS Code's convention) | None | Not checked | Code: `updateSetting` lets the failure reach VS Code |
+| SW7 | A switch is staged in the panel | A command sets the same switch | The setting is saved; the editors and the row keep showing the staged value until it is applied or reset (panel-staging.md) | None | Same | Code: `stagedOrSaved` reads the staged value first |
 
 `pulseDiagnostics`, `rainbowMinimumContrast` and `editor.lineNumbers` have no command, as the README says.
 
@@ -85,13 +97,13 @@ The eight `Update color of …` commands, each for workspace and for user.
 | C3 | The box is open | It is dismissed | Nothing is written and nothing is said | `colorPrompt` | Same | Test |
 | C4 | The box is open | It is confirmed empty | Nothing is written, so a color cannot be removed here | `colorPrompt` | Same | Test |
 | C5 | The scope holds `#aa0000` | The same color is typed | Nothing is written and nothing is said | `colorPrompt` | Same | Test |
-| C6 | The workspace holds `#aa0000` and the user settings hold nothing | The "for user" command runs and `#aa0000` is typed | The user settings hold `#aa0000` and a message says so | None | Differs: nothing is written and nothing is said | Code: `promptForColor` compares the answer with the value in force, not with the scope's own |
-| C7 | The workspace holds `#aa0000` and the user settings hold `#00bb00` | The "for user" command runs | The box shows `#00bb00`, the color saved for the user | None | Differs: the box shows `#aa0000` | Code: `promptForColor` reads the value in force |
+| C6 | The workspace holds `#aa0000` and the user settings hold nothing | The "for user" command runs and `#aa0000` is typed | The user settings hold `#aa0000` and a message says so (commands.md: `ForUser` variants write to your user settings) | None | Differs: nothing is written and nothing is said | Code: `promptForColor` compares the answer with the value in force, not with the scope's own |
+| C7 | The workspace holds `#aa0000` and the user settings hold `#00bb00` | The "for user" command runs | The box shows `#00bb00`, the color saved for the user (assumption) | None | Differs: the box shows `#aa0000` | Code: `promptForColor` reads the value in force |
 | C8 | The box is open | `banana`, `#12` or a color with spaces around it is typed | The text is refused, or the user is told it is not a color (assumption) | None | Differs: the text is saved as typed and announced as an updated color | Code: `promptForColor` does not check the answer |
 | C9 | The box is open | A css color name such as `red` is typed | It is saved; every color but the rainbow center accepts it (settings.md limits only the center to hex) | None | Same | Code |
-| C11 | No folder is open | A "for workspace" color command runs and a color is typed | As W3 | None | Not checked | None |
-| C12 | The settings file cannot be written | A color is typed | The failure is reported and no message says the color was updated | None | Not checked | Code: the message is sent only after the write has succeeded |
-| C13 | A color is staged in the panel and none is saved | A color command for it runs | The box shows the default, not the staged color | `colorPrompt` | Same | Test |
+| C10 | No folder is open | A "for workspace" color command runs and a color is typed | As SW3 | `colorCommands` (the command fails and the user settings are untouched) | Same for the settings; what the user is told is not checked | Test |
+| C11 | The settings file cannot be written | A color is typed | The failure is reported and no message says the color was updated | None | Not checked | Code: the message is sent only after the write has succeeded |
+| C12 | A color is staged in the panel and none is saved | A color command for it runs | The box shows the default, not the staged color | `colorPrompt` | Same | Test |
 
 ## Panel commands and the activity bar icon
 
@@ -101,7 +113,7 @@ The eight `Update color of …` commands, each for workspace and for user.
 | P2 | The panel is showing | `Hide settings panel` runs | The sidebar closes | `panelCommands` | Same | Test |
 | P3 | Another view is showing in the sidebar | `Hide settings panel` runs | Nothing closes | `panelCommands` | Same | Test |
 | P4 | The panel is hidden | `Toggle settings panel` runs twice | The panel opens, then closes | `panelCommands` | Same | Test |
-| P5 | Values are staged | The panel is hidden by the command or by switching to another sidebar view, then shown again | The staged values are still staged and were drawn in the editors meanwhile | `panelView` (keeps a staged value when hidden), `ui-test/panelApply` U11 | Same | Tests; the README's "discarded when the panel is closed" names no action of the user: hiding does not discard |
+| P5 | Values are staged | The panel is hidden by the command or by switching to another sidebar view, then shown again | The staged values are still staged and were drawn in the editors meanwhile | `panelView` (keeps a staged value when hidden), `ui-test/panelApply` U11 | Same | Tests; hiding is not the closing the README speaks of, which is row AP10 |
 
 ## Settings panel: the scope radio
 
@@ -154,16 +166,16 @@ The eight `Update color of …` commands, each for workspace and for user.
 
 | Row | Given | When | Then | Pinned by | Today | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| A1 | Several rows are staged | Apply all is clicked | Every staged row is saved to the selected scope | `panelMessages`, `panelStaging` I1 | Same | Tests |
-| A2 | A row is not staged | Its Apply, or Apply all, is clicked | Nothing is written | `panelMessages`, `panelStaging` I2 | Same | Tests |
-| A3 | A row is staged | Its Apply is double-clicked | One save is made, and the button is disabled until it is answered | `ui-test/panelApply` U9, `panelMessages` (a save already in flight) | Same | Tests |
-| A4 | A save is in flight | Another value is staged for the same row | The newer value is not lost: it is saved by its own Apply or is still staged | `panelStaging` I3, `ui-test/panelApply` U7 | Same | Tests |
-| A5 | Two rows are staged | Their Applies are clicked back to back | Both are saved, and neither row shows its old value in between | `ui-test/panelApply` U8, `panelStaging` | Same | Tests |
-| A6 | The settings file cannot be written | Apply is clicked | The row stays staged with its value, and an error names the setting | `panelStaging` I4, `panelMessages` | Same | Tests with a save that is made to fail; a real read-only or broken settings file is not checked |
-| A7 | Several rows are staged | Reset all is clicked | Every staged value is dropped and nothing is saved | `panelMessages` | Same | Test |
-| A8 | A save is in flight | The view is hidden and shown again | The save completes, and the row shows the saved value | None | Same | Code: the save does not depend on the view |
-| A9 | The panel is showing | A setting changes elsewhere: in `settings.json`, by a command, in another window, through Settings Sync | The rows show the new saved values, with staged values still over them | None for the listener | Same | Code: `registerColorPanel` posts the state on a configuration change |
-| A10 | Values are staged | The view is disposed | The staged values are dropped and the editors return to the saved values (README) | None | Same | Code: `onDidDispose` in `src/panel.ts` |
+| AP1 | Several rows are staged | Apply all is clicked | Every staged row is saved to the selected scope | `panelMessages`, `panelStaging` I1 | Same | Tests |
+| AP2 | A row is not staged | Its Apply, or Apply all, is clicked | Nothing is written | `panelMessages`, `panelStaging` I2 | Same | Tests |
+| AP3 | A row is staged | Its Apply is double-clicked | One save is made, and the button is disabled until it is answered | `ui-test/panelApply` U9, `panelMessages` (a save already in flight) | Same | Tests |
+| AP4 | A save is in flight | Another value is staged for the same row | The newer value is not lost: it is saved by its own Apply or is still staged | `panelStaging` I3, `ui-test/panelApply` U7 | Same | Tests |
+| AP5 | Two rows are staged | Their Applies are clicked back to back | Both are saved, and neither row shows its old value in between | `ui-test/panelApply` U8, `panelStaging` | Same | Tests |
+| AP6 | The settings file cannot be written | Apply is clicked | The row stays staged with its value, and an error names the setting | `panelStaging` I4, `panelMessages` | Same | Tests with a save that is made to fail; a real read-only or broken settings file is not checked |
+| AP7 | Several rows are staged | Reset all is clicked | Every staged value is dropped and nothing is saved | `panelMessages` | Same | Test |
+| AP8 | A save is in flight | The view is hidden and shown again | The save completes, and the row shows the saved value | None | Same | Code: the save does not depend on the view |
+| AP9 | The panel is showing | A setting changes elsewhere: in `settings.json`, by a command, in another window, through Settings Sync | The rows show the new saved values, with staged values still over them | None for the listener | Same | Code: `registerColorPanel` posts the state on a configuration change |
+| AP10 | Values are staged | The view is removed from the sidebar by unchecking it in the view's context menu | The staged values are dropped and the editors return to the saved values (README: discarded when the panel is closed) | None | Same | Code: `onDidDispose` in `src/panel.ts`; that this action is what disposes a view is from VS Code's API documentation, not seen in a window |
 
 ## Settings written by hand in settings.json
 
@@ -181,7 +193,7 @@ The eight `Update color of …` commands, each for workspace and for user.
 ## States that do not apply
 
 - **No network.** The extension makes no network request, so being offline changes nothing.
-- **Two devices.** User settings reach another device through VS Code's Settings Sync and arrive as a changed setting (row A9). Staged values never leave the window they were staged in.
-- **Missing permission.** The only thing the extension writes is settings, covered by rows W6, C12 and A6.
+- **Two devices.** User settings reach another device through VS Code's Settings Sync and arrive as a changed setting (row AP9). Staged values never leave the window they were staged in.
+- **Missing permission.** The only thing the extension writes is settings, covered by rows SW6, C11 and AP6.
 - **An older configuration.** CHANGELOG.md records no renamed or removed key, so there is nothing to migrate (row J8).
 - **A value in a folder of a multi-root workspace.** The settings are window settings, which VS Code does not read from a folder's own settings file.
