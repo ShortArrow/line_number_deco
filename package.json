@@ -245,7 +245,7 @@
           "type": "string",
           "format": "color",
           "default": "#0000ff",
-          "description": "Color at the center of the rainbow, on the current line"
+          "description": "Color the rainbow's hues are counted from, starting at the current line. The current line's own number keeps the current line color"
         },
         "LineNumberDeco.foregroundColorOfRepeatingDigits": {
           "type": "string",
