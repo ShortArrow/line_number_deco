@@ -340,9 +340,10 @@ export function acknowledgementOf(message: unknown): Acknowledgement | undefined
 }
 
 /**
- * Whether a message is a color or switch preview, which the webview already
- * shows and which arrives once per frame while a picker is dragged, so it is
- * the one kind of message not answered with a state message.
+ * Whether a message is a preview, which the webview already shows and which
+ * arrives once per frame while a picker is dragged, so it is not answered
+ * with a state message unless its handler asks for one. A color or a switch
+ * preview never does; a select preview does.
  */
 export function isQuietPreview(message: unknown): boolean {
   const type = (message as { type?: unknown } | undefined)?.type;
