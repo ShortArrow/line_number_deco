@@ -101,6 +101,26 @@ jobs:
         working-directory: ui-test
         run: $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 "out/*.test.js"
 
+      - name: Uninstall the extension
+        if: always()
+        working-directory: ui-test
+        run: |
+          set -euo pipefail
+          settings=.resources/settings/User/settings.json
+          node -e 'const fs=require("fs");const f=process.argv[1];const s=JSON.parse(fs.readFileSync(f,"utf8"));s["LineNumberDeco.enableRainbow"]=true;fs.writeFileSync(f,JSON.stringify(s,null,2));' "$settings"
+          ls .resources
+          find .resources -maxdepth 6 -path '*/bin/code*' | head
+          code="$(find .resources -maxdepth 6 -path '*/bin/code' | head -1)"
+          ls .test-extensions
+          "$code" --list-extensions --extensions-dir .test-extensions --user-data-dir .resources/settings
+          "$code" --uninstall-extension ShortArrow.line-number-deco --extensions-dir .test-extensions --user-data-dir .resources/settings
+          ls .test-extensions
+
+      - name: Open a window after the uninstall
+        if: always()
+        working-directory: ui-test
+        run: $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 "out/uninstalled/*.test.js"
+
       - name: Upload failure screenshots
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
