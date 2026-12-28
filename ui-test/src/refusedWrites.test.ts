@@ -152,6 +152,10 @@ describe("commands that cannot write their setting", function () {
 
     beforeEach(function () {
       fs.chmodSync(userSettingsPath(), 0o444);
+      assert.throws(
+        () => fs.closeSync(fs.openSync(userSettingsPath(), "r+")),
+        "this test needs a settings file that cannot be opened for writing"
+      );
     });
 
     it("U28 today a switch command for the user says nothing, and saves at once or once the file can be written, by the system", async function () {

@@ -5,6 +5,9 @@ import * as path from 'path';
 import * as cp from 'child_process';
 import { downloadAndUnzipVSCode, runTests } from '@vscode/test-electron';
 
+/** How long the window in Restricted Mode may run before it is stopped as stuck. */
+const restrictedModeLimitMs = 5 * 60 * 1000;
+
 /**
  * Run tests in a window opened on a folder nobody trusted, which puts it in
  * Restricted Mode. runTests cannot open one: it always passes
@@ -35,8 +38,13 @@ async function runTestsInRestrictedMode(extensionDevelopmentPath: string, extens
 		]);
 		child.stdout.on('data', (data) => process.stdout.write(data));
 		child.stderr.on('data', (data) => process.stderr.write(data));
+		// Should a later VS Code ask about trust all the same, nobody answers.
+		const limit = setTimeout(() => child.kill(), restrictedModeLimitMs);
 		child.on('error', reject);
-		child.on('exit', resolve);
+		child.on('exit', (exitCode) => {
+			clearTimeout(limit);
+			resolve(exitCode);
+		});
 	});
 	if (code !== 0) {
 		throw new Error(`The tests in Restricted Mode ended with code ${code}`);
