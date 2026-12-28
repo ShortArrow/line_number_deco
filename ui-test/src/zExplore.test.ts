@@ -1,8 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { Key } from "selenium-webdriver";
-import { InputBox, TextEditor, VSBrowser, Workbench } from "vscode-extension-tester";
+import { InputBox, VSBrowser, Workbench } from "vscode-extension-tester";
 
 // Exploration only, never for main: prints what the user is shown.
 
@@ -14,71 +13,58 @@ function userSettingsPath(): string {
 const say = (what: string, value: unknown) => console.log(`EXPLORE ${what}: ${JSON.stringify(value)}`);
 
 describe("EXPLORE what the user is shown", function () {
-  this.timeout(180000);
+  this.timeout(300000);
 
   const driver = () => VSBrowser.instance.driver;
   let original = "";
 
-  /** Every dialog and notification on screen, as text. */
-  async function shown(): Promise<{ dialogs: string[]; toasts: string[] }> {
+  async function shown(): Promise<unknown> {
     return await driver().executeScript(`
+      const text = (selector) => [...document.querySelectorAll(selector)].map((each) => each.innerText).filter((each) => each);
       return {
-        dialogs: [...document.querySelectorAll(".monaco-dialog-box")].map((box) => box.innerText),
-        toasts: [...document.querySelectorAll(".notifications-toasts .notification-list-item-message")].map((item) => item.innerText),
+        dialogs: text(".monaco-dialog-box"),
+        toasts: text(".notifications-toasts .notification-list-item"),
+        center: text(".notifications-center .notification-list-item"),
+        quick: text(".quick-input-widget").map((each) => each.slice(0, 300)),
+        tabs: text(".tabs-container .tab"),
+        status: text(".statusbar-item").filter((each) => /restrict|trust|notif/i.test(each)),
       };
     `);
   }
 
+  const fileLines = () => fs.readFileSync(userSettingsPath(), "utf8").split("\n").filter((line) => /LineNumberDeco|wordWrap/.test(line));
+
   async function dismiss() {
     for (let i = 0; i < 3; i++) {
-      const clicked = await driver().executeScript(`
+      await driver().executeScript(`
         const button = document.querySelector(".monaco-dialog-box .dialog-buttons .monaco-button");
         if (button) { button.click(); }
-        return !!button;
       `);
-      if (!clicked) {
-        await driver().actions().sendKeys(Key.ESCAPE).perform();
-      }
-      await driver().sleep(500);
+      await driver().sleep(400);
     }
-    try {
-      await new Workbench().executeCommand("Notifications: Clear All Notifications");
-    } catch (error) {
-      say("clear threw", String(error));
-    }
-    await driver().sleep(500);
   }
 
-  async function runSwitch(what: string, title: string) {
+  async function palette(what: string, title: string) {
     try {
-      await new Workbench().executeCommand(title);
+      const prompt = await new Workbench().openCommandPrompt();
+      await prompt.setText(`>${title}`);
+      await driver().sleep(800);
+      say(`${what} picks`, (await shown() as { quick: string[] }).quick);
+      await prompt.confirm();
     } catch (error) {
-      say(`${what} run threw`, String(error));
+      say(`${what} threw`, String(error));
     }
-    await driver().sleep(3000);
-    say(what, await shown());
-    say(`${what} file`, fs.readFileSync(userSettingsPath(), "utf8").split("\n").filter((line) => /LineNumberDeco|wordWrap/.test(line)));
-    await dismiss();
   }
 
-  async function runColor(what: string, title: string) {
-    try {
-      await new Workbench().executeCommand(title);
-      const box = await InputBox.create();
-      await box.setText("#123456");
-      await box.confirm();
-    } catch (error) {
-      say(`${what} run threw`, String(error));
-    }
-    await driver().sleep(3000);
-    say(what, await shown());
-    say(`${what} file`, fs.readFileSync(userSettingsPath(), "utf8").split("\n").filter((line) => /LineNumberDeco|wordWrap/.test(line)));
-    await dismiss();
-  }
+  const count = async () =>
+    await driver().executeScript(`
+      return [...document.querySelectorAll(".monaco-editor .view-lines span")]
+        .map((span) => getComputedStyle(span, "::before").content)
+        .filter((content) => /^"\\d+"$/.test(content));
+    `);
 
   before(async function () {
-    original = fs.existsSync(userSettingsPath()) ? fs.readFileSync(userSettingsPath(), "utf8") : "{}";
-    say("original", original.length);
+    original = fs.readFileSync(userSettingsPath(), "utf8");
   });
 
   afterEach(async function () {
@@ -87,92 +73,72 @@ describe("EXPLORE what the user is shown", function () {
     } catch {
       // The file may not exist.
     }
+    await driver().sleep(5000);
+    say("after restore, shown", await shown());
+    say("after restore, file", fileLines());
+    await dismiss();
     fs.writeFileSync(userSettingsPath(), original);
     await driver().sleep(3000);
-  });
-
-  it("no folder", async function () {
-    await runSwitch("nofolder switch", "LineNumberDeco: Enable rainbow for workspace");
-    await runColor("nofolder color", "LineNumberDeco: Update color of the rainbow center for workspace");
-    await runColor("user color ok", "LineNumberDeco: Update color of the rainbow center for user");
-  });
-
-  it("syntax error", async function () {
-    fs.writeFileSync(userSettingsPath(), original.replace(/\}\s*$/, ', "LineNumberDeco.broken": }'));
-    await driver().sleep(3000);
-    await runSwitch("syntax switch", "LineNumberDeco: Enable rainbow for user");
-    await runColor("syntax color", "LineNumberDeco: Update color of the rainbow center for user");
   });
 
   it("read-only", async function () {
     fs.chmodSync(userSettingsPath(), 0o444);
     await driver().sleep(1000);
-    await runSwitch("readonly switch", "LineNumberDeco: Enable rainbow for user");
-    await runColor("readonly color", "LineNumberDeco: Update color of the rainbow center for user");
-  });
-
-  it("unsaved edits", async function () {
-    await VSBrowser.instance.openResources(userSettingsPath());
-    await driver().sleep(2000);
-    const editor = new TextEditor();
-    await editor.typeTextAt(1, 1, " ");
-    await driver().sleep(1000);
-    say("dirty", await editor.isDirty());
-    await runSwitch("dirty switch", "LineNumberDeco: Enable rainbow for user");
-    await runColor("dirty color", "LineNumberDeco: Update color of the rainbow center for user");
+    await palette("readonly switch", "LineNumberDeco: Enable rainbow for user");
+    for (const wait of [3000, 7000, 10000]) {
+      await driver().sleep(wait);
+      say(`readonly switch after ${wait}`, await shown());
+      say(`readonly switch file after ${wait}`, fileLines());
+    }
+    await dismiss();
+    await palette("readonly color", "LineNumberDeco: Update color of the rainbow center for user");
     try {
-      await new Workbench().executeCommand("File: Revert File");
-      await driver().sleep(1000);
-      await new Workbench().executeCommand("View: Close All Editors");
+      const box = await InputBox.create();
+      await box.setText("#123456");
+      await box.confirm();
     } catch (error) {
-      say("revert threw", String(error));
+      say("readonly color box threw", String(error));
+    }
+    for (const wait of [3000, 7000, 10000]) {
+      await driver().sleep(wait);
+      say(`readonly color after ${wait}`, await shown());
+      say(`readonly color file after ${wait}`, fileLines());
     }
   });
 
+  it("word wrap", async function () {
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "wrap-")), "wrapped.txt");
+    fs.writeFileSync(file, ["a", "word ".repeat(120), "c"].join("\n"));
+    fs.writeFileSync(userSettingsPath(), original.replace(/\}\s*$/, ', "editor.wordWrap": "on" }'));
+    await VSBrowser.instance.openResources(file);
+    await driver().sleep(5000);
+    say("wrap shown", await shown());
+    say("wrap numbers", await count());
+    say("wrap rows", await driver().executeScript(`return document.querySelectorAll(".monaco-editor .view-lines .view-line").length;`));
+  });
+
   it("zz disable", async function () {
-    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "disable-")), "lines.txt");
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "disable-")), "disabled.txt");
     fs.writeFileSync(file, ["a", "b", "c", "d"].join("\n"));
     fs.writeFileSync(userSettingsPath(), original.replace(/\}\s*$/, ', "LineNumberDeco.enableRainbow": true }'));
     await VSBrowser.instance.openResources(file);
-    const count = async () =>
-      await driver().executeScript(`
-        return [...document.querySelectorAll(".monaco-editor .view-lines span")]
-          .filter((span) => /^"\\d+"$/.test(getComputedStyle(span, "::before").content)).length;
-      `);
+    await driver().sleep(5000);
     const step = async (what: string, title?: string) => {
       if (title) {
-        try {
-          await new Workbench().executeCommand(title);
-        } catch (error) {
-          say(`${what} threw`, String(error));
-        }
+        await palette(what, title);
       }
-      await driver().sleep(6000);
-      say(`${what} numbers`, await count());
-      say(`${what} shown`, await shown());
-      say(`${what} file`, fs.readFileSync(userSettingsPath(), "utf8").split("\n").filter((line) => /LineNumberDeco|wordWrap/.test(line)));
+      for (const wait of [3000, 7000]) {
+        await driver().sleep(wait);
+        say(`${what} numbers after ${wait}`, await count());
+        say(`${what} shown after ${wait}`, await shown());
+      }
+      say(`${what} file`, fileLines());
+      await dismiss();
     };
     await step("disable: before");
     await step("disable: disabled all", "Extensions: Disable All Installed Extensions");
     await step("disable: restarted host", "Developer: Restart Extension Host");
     await step("disable: enabled all", "Extensions: Enable All Extensions");
     await step("disable: restarted host again", "Developer: Restart Extension Host");
-  });
-
-  it("word wrap", async function () {
-    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "wrap-")), "lines.txt");
-    fs.writeFileSync(file, ["a", "word ".repeat(600), "c"].join("\n"));
-    fs.writeFileSync(userSettingsPath(), original.replace(/\}\s*$/, ', "editor.wordWrap": "on" }'));
-    await VSBrowser.instance.openResources(file);
-    await driver().sleep(4000);
-    say(
-      "wrap",
-      await driver().executeScript(`
-        const numbers = [...document.querySelectorAll(".monaco-editor .view-lines span")]
-          .map((span) => ({ top: Math.round(span.getBoundingClientRect().top), content: getComputedStyle(span, "::before").content }))
-          .filter(({ content }) => /^"\\d+"$/.test(content));
-        return { rows: document.querySelectorAll(".monaco-editor .view-lines .view-line").length, numbers };
-      `)
-    );
   });
 });
