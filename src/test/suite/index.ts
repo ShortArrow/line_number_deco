@@ -5,9 +5,9 @@ import { globSync } from 'glob';
 /**
  * Run the test files under out/test that a pattern matches.
  * @param pattern a glob relative to out/test
- * @param ignore a glob of files the pattern matches that this run leaves out
+ * @param ignore globs of files the pattern matches that this run leaves out
  */
-export function runFiles(pattern: string, ignore?: string): Promise<void> {
+export function runFiles(pattern: string, ignore?: string[]): Promise<void> {
 	// Create the mocha test
 	// Several tests poll the running editor for up to 5 s (a view resolving,
 	// a setting reaching disk); mocha's 2 s default killed them first on the
@@ -42,7 +42,7 @@ export function runFiles(pattern: string, ignore?: string): Promise<void> {
 	});
 }
 
-/** Every test except those that need a folder open, which run in their own window. */
+/** Every test except those that need a folder open, trusted, virtual or untrusted, which run in their own windows. */
 export function run(): Promise<void> {
-	return runFiles('**/**.test.js', 'workspace/**');
+	return runFiles('**/**.test.js', ['workspace/**', 'virtual/**', 'restricted/**']);
 }
