@@ -85,6 +85,6 @@ export async function promptForColor(
   if (result === preValue) {
     return;
   }
-  await updateSetting(key, result, scope);
   io.tell(`Color is updated by, ${result}!`);
+  await updateSetting(key, result, scope);
 }
