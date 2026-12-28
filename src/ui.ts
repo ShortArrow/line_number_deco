@@ -58,12 +58,27 @@ const vsCodeIo: PromptIo = {
 };
 
 /**
+ * The color a scope gives before anything is typed: for the workspace the
+ * value in force there, for the user what the user settings hold, since a
+ * color of the workspace says nothing about them. An empty or missing value
+ * is the default.
+ */
+function colorGivenBy(key: ColorSetting, scope: Scope): string {
+  if (scope === "workspace") {
+    return getConfig(key) || settingDefaults[key];
+  }
+  const saved = vscode.workspace.getConfiguration(nameOfExtension).inspect<string>(key)?.globalValue;
+  return saved || settingDefaults[key];
+}
+
+/**
  * Ask for a color code and write it to a scope.
  *
- * The box shows the saved value, or the default when nothing or an empty
+ * The box shows the value in force, or the default when nothing or an empty
  * value is saved.
- * Dismissing it, or entering nothing or that same value, neither writes nor
- * announces anything; a written color is announced once it has landed.
+ * Dismissing it, entering nothing, or entering the color the scope already
+ * gives neither writes nor announces anything; a written color is announced
+ * once it has landed.
  *
  * @param key the color setting to write
  * @param subject what the color paints, as the prompt names it
@@ -81,8 +96,8 @@ export async function promptForColor(
     prompt: `Please input color code at ${subject}`,
     placeHolder: preValue,
   };
-  const result = (await io.ask(options)) || preValue;
-  if (result === preValue) {
+  const result = await io.ask(options);
+  if (!result || result === colorGivenBy(key, scope)) {
     return;
   }
   await updateSetting(key, result, scope);

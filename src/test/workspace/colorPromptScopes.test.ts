@@ -4,11 +4,9 @@ import * as vscode from 'vscode';
 import { nameOfExtension } from '../../config';
 import { PromptIo, promptForColor } from '../../ui';
 
-// What a "for user" color command does today while the workspace holds a
-// color of its own, which docs/user-actions.md marks as differing from what a
-// user expects. These run in the window opened on a folder, the only one with
-// workspace settings. When one of these behaviours is changed on purpose, its
-// test and its row change with it.
+// What a "for user" color command does while the workspace holds a color of
+// its own. These run in the window opened on a folder, the only one with
+// workspace settings.
 
 const setting = 'errorForeground';
 
@@ -42,9 +40,26 @@ describe('Test a user color prompt while the workspace holds a color', () => {
     await save(undefined, vscode.ConfigurationTarget.Global);
   });
 
-  it('Today the color the workspace holds, typed for the user, is neither written to the user settings nor announced', async () => {
+  it('Given the workspace holds a color, When that color is typed for the user, Then the user settings hold it and it is announced', async () => {
     await save('#aa0000', vscode.ConfigurationTarget.Workspace);
     const box = answering('#aa0000');
+    await promptForColor(setting, 'error lines', 'user', box.io);
+    assert.strictEqual(userValue(), '#aa0000');
+    assert.deepStrictEqual(box.told, ['Color is updated by, #aa0000!']);
+  });
+
+  it('Given the user settings hold a color the workspace overrides, When the color of the user settings is typed for the user, Then nothing is written or announced', async () => {
+    await save('#aa0000', vscode.ConfigurationTarget.Workspace);
+    await save('#00bb00', vscode.ConfigurationTarget.Global);
+    const box = answering('#00bb00');
+    await promptForColor(setting, 'error lines', 'user', box.io);
+    assert.strictEqual(userValue(), '#00bb00');
+    assert.deepStrictEqual(box.told, []);
+  });
+
+  it('Given the workspace holds a color, When the box of a user prompt is left empty, Then nothing is written or announced', async () => {
+    await save('#aa0000', vscode.ConfigurationTarget.Workspace);
+    const box = answering('');
     await promptForColor(setting, 'error lines', 'user', box.io);
     assert.strictEqual(userValue(), undefined);
     assert.deepStrictEqual(box.told, []);
