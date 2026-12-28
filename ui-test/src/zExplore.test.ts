@@ -122,6 +122,36 @@ describe("EXPLORE what the user is shown", function () {
     }
   });
 
+  it("zz disable", async function () {
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "disable-")), "lines.txt");
+    fs.writeFileSync(file, ["a", "b", "c", "d"].join("\n"));
+    fs.writeFileSync(userSettingsPath(), original.replace(/\}\s*$/, ', "LineNumberDeco.enableRainbow": true }'));
+    await VSBrowser.instance.openResources(file);
+    const count = async () =>
+      await driver().executeScript(`
+        return [...document.querySelectorAll(".monaco-editor .view-lines span")]
+          .filter((span) => /^"\\d+"$/.test(getComputedStyle(span, "::before").content)).length;
+      `);
+    const step = async (what: string, title?: string) => {
+      if (title) {
+        try {
+          await new Workbench().executeCommand(title);
+        } catch (error) {
+          say(`${what} threw`, String(error));
+        }
+      }
+      await driver().sleep(6000);
+      say(`${what} numbers`, await count());
+      say(`${what} shown`, await shown());
+      say(`${what} file`, fs.readFileSync(userSettingsPath(), "utf8"));
+    };
+    await step("disable: before");
+    await step("disable: disabled all", "Extensions: Disable All Installed Extensions");
+    await step("disable: restarted host", "Developer: Restart Extension Host");
+    await step("disable: enabled all", "Extensions: Enable All Extensions");
+    await step("disable: restarted host again", "Developer: Restart Extension Host");
+  });
+
   it("word wrap", async function () {
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "wrap-")), "lines.txt");
     fs.writeFileSync(file, ["a", "word ".repeat(600), "c"].join("\n"));
