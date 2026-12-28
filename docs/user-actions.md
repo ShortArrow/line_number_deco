@@ -29,13 +29,12 @@ Against an assumption of this table, where no document says what to expect:
 | T4, L4 | A switch flipped back, or an option picked that is already saved, leaves the row unchanged | The row is marked as changed, and Apply writes the value into the selected scope |
 | K5 | Apply all does not save a color row whose field shows text that is not a color | It saves the color staged before the field was edited |
 
-With a value of the wrong type in `settings.json`, which VS Code hands through to the extension unchanged (the first three tests of `wrongTypedSettings`):
+With a value of the wrong type in `settings.json`, which VS Code hands through to the extension unchanged (the first three tests of `wrongTypedSettings`; the panel alone leaves out a color that is not text):
 
 | Row | Assumed expectation | What happens today |
 | --- | --- | --- |
 | J4 | With `rainbowMinimumContrast` written as a number, the panel can still set it | A picked option loses its mark and the row's Apply does nothing; only Apply all saves it |
 | J5 | A switch written as the text `"false"` is off | Any text counts as on, while the panel shows the switch off |
-| J6 | With a color written as a number, the panel still opens | Building the panel fails |
 
 Not checked at all: S3, S4, S5, E14 and E18, and what the user is told when a command cannot write (SW3, SW6, C10, C11).
 
@@ -189,7 +188,7 @@ The eight `Update color of …` commands, each for workspace and for user.
 | J3 | Nothing else | `rainbowMinimumContrast` is set to text the setting does not offer, such as `"5"` | 4.5 is used (assumption: the default) | `decorations` "Test the minimum contrast a rainbow option names" | `['sideways', 4.5],` | Same | Tests |
 | J4 | Nothing else | `rainbowMinimumContrast` is set to the number `3` instead of the text `"3"` | The rainbow is held to 3, or to the default with the panel still able to set it (assumption) | `ui-test/panelToday` "U17", `wrongTypedSettings` "Today the minimum contrast written as the number 3 holds the rainbow to 4.5" | `"the picked option kept its mark"`, `await waitForSaved("rainbowMinimumContrast", "7");`, `assert.strictEqual(minimumContrastOf(getRainbowMinimumContrast()), 4.5);` | Differs: 4.5 is used; in the panel a picked option loses its mark at the next state message and the row's Apply does nothing, while Apply all saves it | Tests; `displayForScope` ignores a staged text over a saved number |
 | J5 | Nothing else | A switch is set to the text `"false"` | The switch is off, or the value is ignored for the default (assumption) | `ui-test/panelToday` "U18", `wrongTypedSettings` "Today relative numbers switched off with the text" | `"the row is marked as staged"`, `'the text "false" turned the numbers off'` | Differs: any text counts as on, the panel shows the switch off, and a flip in the panel is not shown as staged | Tests |
-| J6 | Nothing else | A color is set to a number such as `0` | The panel opens, and the row shows the value or nothing (assumption) | `wrongTypedSettings` "Today the settings panel cannot be built while a color is written as the number 0" | `assert.throws(() => renderPanelHtml(toggles, selects, rows, 'nonce', 'source', false), TypeError);` | Differs: building the panel fails | Test |
+| J6 | Nothing else | A color is set to a number such as `0` | The panel opens, and the row shows no saved color (assumption) | `wrongTypedSettings` "When the settings panel is built, Then it is built and the row shows no saved color" | `'the panel has no row for the color'`, `'the row shows a saved color where the user settings hold none it can show'` | Same | Test |
 | J7 | Nothing else | A color is set to `null` | It is read as empty | None | None | Same | Run: `renderPanelHtml` renders the row with an empty field |
 | J8 | `settings.json` holds a key the extension no longer reads | The extension starts | The key is ignored and nothing fails; CHANGELOG.md records no renamed or removed key | None | None | Same | Code: only known keys are read |
 

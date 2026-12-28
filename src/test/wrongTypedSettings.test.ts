@@ -11,10 +11,10 @@ import { renderPanelHtml } from '../panelHtml';
 // than the manifest declares: a number where a color is expected, text where
 // a switch is expected. The first three tests record what then reaches the
 // extension's two readers, the one the panel is built from and the one the
-// drawing uses; the ones after them show what the extension does with it
-// today, which docs/user-actions.md marks as differing from what a user
-// expects. When one of these behaviours is changed on purpose, its test and
-// its row change with it.
+// drawing uses. The tests named Today show what the extension does with such
+// a value today, which docs/user-actions.md marks as differing from what a
+// user expects; when one of these behaviours is changed on purpose, its test
+// and its row change with it.
 
 const WAIT_MS = 5000;
 
@@ -72,9 +72,9 @@ describe('Test settings written with a value of the wrong type', () => {
     }
   });
 
-  it('Given a color written as the number 0, When the extension reads it, Then VS Code hands the number through', async () => {
+  it('Given a color written as the number 0, When the extension reads it, Then the drawing gets the number and the panel gets no color', async () => {
     await writeAsUser('foreground', 0);
-    assert.deepStrictEqual(received('rows', 'foreground', 'foreground'), { panel: 0, drawing: 0 }, `VS Code ${vscode.version}`);
+    assert.deepStrictEqual(received('rows', 'foreground', 'foreground'), { panel: undefined, drawing: 0 }, `VS Code ${vscode.version}`);
   });
 
   it('Given a switch written as the text "false", When the extension reads it, Then VS Code hands the text through', async () => {
@@ -97,10 +97,16 @@ describe('Test settings written with a value of the wrong type', () => {
     assert.strictEqual(paint.decorations.length, 3, 'the text "false" turned the numbers off');
   });
 
-  it('Today the settings panel cannot be built while a color is written as the number 0', async () => {
+  it('Given a color written as the number 0, When the settings panel is built, Then it is built and the row shows no saved color', async () => {
     await writeAsUser('foreground', 0);
     const { toggles, selects, rows } = buildPanelStateForTest();
-    assert.throws(() => renderPanelHtml(toggles, selects, rows, 'nonce', 'source', false), TypeError);
+    const html = renderPanelHtml(toggles, selects, rows, 'nonce', 'source', false);
+    assert.ok(html.includes('data-key="foreground"'), 'the panel has no row for the color');
+    assert.strictEqual(
+      rows.find((row) => row.key === 'foreground')?.values.userValue,
+      undefined,
+      'the row shows a saved color where the user settings hold none it can show'
+    );
   });
 
   it('Given a color written as the number 0, When an editor is shown, Then its line numbers are still drawn', async () => {
