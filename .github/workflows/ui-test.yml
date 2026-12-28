@@ -101,6 +101,29 @@ jobs:
         working-directory: ui-test
         run: $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 "out/*.test.js"
 
+      # What is left once the extension is uninstalled can only be read in a
+      # window started after the uninstall, so it comes last: nothing above
+      # could run without the extension. The window starts with one of the
+      # extension's settings in the user settings, to see that it stays.
+      - name: Uninstall the extension
+        working-directory: ui-test
+        run: |
+          set -euo pipefail
+          echo '{ "LineNumberDeco.enableRainbow": true }' > settings-after-uninstall.json
+          code="$(find .resources -maxdepth 6 -path '*/bin/code' | head -1)"
+          "$code" --uninstall-extension ShortArrow.line-number-deco --extensions-dir .test-extensions --user-data-dir .resources/settings
+
+      - name: Open a window after the uninstall
+        id: uninstalled
+        continue-on-error: true
+        working-directory: ui-test
+        run: $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 --code_settings settings-after-uninstall.json "out/uninstalled/*.test.js"
+
+      - name: Open a window after the uninstall (retry)
+        if: steps.uninstalled.outcome == 'failure'
+        working-directory: ui-test
+        run: $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 --code_settings settings-after-uninstall.json "out/uninstalled/*.test.js"
+
       - name: Upload failure screenshots
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
