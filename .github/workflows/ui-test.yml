@@ -101,6 +101,32 @@ jobs:
         working-directory: ui-test
         run: $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 "out/*.test.js"
 
+      - name: EXPLORE disable from the view
+        if: always()
+        working-directory: ui-test
+        run: $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 "out/disabling/*.test.js"
+
+      - name: EXPLORE window after disabling
+        if: always()
+        working-directory: ui-test
+        run: |
+          echo '{ "LineNumberDeco.enableRainbow": true }' > kept-settings.json
+          $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 --code_settings kept-settings.json "out/uninstalled/*.test.js"
+
+      - name: EXPLORE forget the disabling
+        if: always()
+        working-directory: ui-test
+        run: |
+          find .resources/settings -name 'state.vscdb*' | tee state-files.txt
+          find .resources/settings -name 'state.vscdb*' -delete
+
+      - name: EXPLORE window after forgetting
+        if: always()
+        working-directory: ui-test
+        run: |
+          echo '{ "LineNumberDeco.enableRainbow": true }' > kept-settings.json
+          $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 --code_settings kept-settings.json "out/uninstalled/*.test.js"
+
       - name: Uninstall the extension
         if: always()
         working-directory: ui-test

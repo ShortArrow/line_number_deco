@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { ActivityBar, ExtensionsViewSection, VSBrowser, Workbench } from "vscode-extension-tester";
+import { ActivityBar, ExtensionsViewSection, VSBrowser } from "vscode-extension-tester";
 
 // Exploration only: disabling the extension from the Extensions view.
 
@@ -56,20 +56,5 @@ describe("EXPLORE disabling", function () {
     await driver().sleep(4000);
     say("before", await screen());
     await manage("disable", "Disable");
-    try {
-      await new Workbench().executeCommand("Developer: Restart Extension Host");
-    } catch (error) {
-      say("restart threw", String(error));
-    }
-    await driver().sleep(8000);
-    say("after restart", await screen());
-    await manage("enable", "Enable");
-    try {
-      await new Workbench().executeCommand("Developer: Restart Extension Host");
-    } catch (error) {
-      say("restart 2 threw", String(error));
-    }
-    await driver().sleep(8000);
-    say("after restart 2", await screen());
   });
 });
