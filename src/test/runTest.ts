@@ -2,7 +2,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-import { runTests } from '@vscode/test-electron';
+import * as cp from 'child_process';
+import { downloadAndUnzipVSCode, runTests } from '@vscode/test-electron';
 
 async function main() {
 	try {
@@ -34,12 +35,18 @@ async function main() {
 		fs.mkdirSync(path.join(restrictedData, 'User'), { recursive: true });
 		fs.writeFileSync(path.join(restrictedData, 'User', 'settings.json'), JSON.stringify({ 'security.workspace.trust.startupPrompt': 'never' }));
 		const restrictedFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'lnd-rf-'));
-		await runTests({
-			extensionDevelopmentPath,
-			extensionTestsPath: special,
-			extensionTestsEnv: { LND_EXPLORE: 'restricted' },
-			launchArgs: [restrictedFolder, '--user-data-dir', restrictedData],
-		}).catch((error) => console.error('EXPLORE restricted window failed', error));
+		const executable = await downloadAndUnzipVSCode();
+		await new Promise<void>((resolve) => {
+			const child = cp.spawn(executable, [
+				restrictedFolder, '--user-data-dir', restrictedData, '--extensions-dir', fs.mkdtempSync(path.join(os.tmpdir(), 'lnd-re-')),
+				'--no-sandbox', '--disable-gpu-sandbox', '--disable-updates', '--skip-welcome', '--skip-release-notes',
+				'--extensionTestsPath=' + special, '--extensionDevelopmentPath=' + extensionDevelopmentPath,
+			], { env: { ...process.env, LND_EXPLORE: 'restricted' } });
+			child.stdout.on('data', (d) => process.stdout.write(d));
+			child.stderr.on('data', (d) => process.stderr.write(d));
+			const timer = setTimeout(() => { console.error('EXPLORE restricted window timed out'); child.kill(); }, 120000);
+			child.on('exit', (code) => { clearTimeout(timer); console.error('EXPLORE restricted window exit', code); resolve(); });
+		});
 
 		await runTests({
 			extensionDevelopmentPath,
