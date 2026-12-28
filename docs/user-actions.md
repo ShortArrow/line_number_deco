@@ -39,7 +39,7 @@ With a value of the wrong type in `settings.json`, which VS Code hands through t
 
 Where no document says what to expect and this table assumes nothing, a test records what happens today: the Output panel (E14), both sides of a diff (E19) and notebook cells (E20) are numbered like a file.
 
-Not checked at all: S3.
+Not checked at all: S6.
 
 ## Starting and stopping
 
@@ -47,9 +47,10 @@ Not checked at all: S3.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S1 | The extension was just installed and none of its settings is written anywhere | A file is opened | Relative numbers appear beside VS Code's own, in the theme's line number colors, and no decoration colors them | `userActionCases` "Must draw a file in the two theme colors of line numbers", `redraw` "Must draw an editor when it becomes visible beside another" | `assert.deepStrictEqual(colors, ['LineNumberDeco.activeForeground', 'LineNumberDeco.foreground', 'LineNumberDeco.foreground']);`, `assertDrawnFor(paint, editorOf(document));` | Same | Tests |
 | S2 | Values are staged in the settings panel | The window is reloaded or VS Code quits | The staged values are gone and the saved settings are unchanged (README: nothing is saved until Apply) | None | None | Same | Code: the staged values live in memory only, `src/preview.ts` |
-| S3 | The extension is drawing numbers | The extension is disabled or uninstalled | The numbers disappear and the settings stay in `settings.json` (assumption: VS Code's convention) | None | None | Not checked | None |
+| S3 | The extension is drawing numbers and one of its settings is saved | The extension is uninstalled and a window is opened | No number is drawn, the settings panel is not offered, and the setting stays in `settings.json` (assumption: VS Code's convention) | `ui-test/uninstalled/afterUninstall` "U32" | `assert.deepStrictEqual(screen.numbers, [], "line numbers are drawn although the extension was uninstalled");`, `"the setting of the extension left the user settings"` | Same | Test, in a window started after VS Code's command line uninstalled the extension |
 | S4 | A folder is opened in Restricted Mode | A file of the folder is opened | The numbers are drawn as in a trusted folder (`package.json` declares untrusted workspaces supported) | `restricted/restrictedMode` "Then its lines are numbered", `manifest` "Must stay enabled in an untrusted workspace" | `assert.deepStrictEqual(labels[labels.length - 1], ['1', '1', '2'], 'the file of the untrusted folder is not numbered');`, `assert.deepStrictEqual(manifest.capabilities?.untrustedWorkspaces, {` | Same for the extension under development; that VS Code keeps an installed one enabled there rests on the declaration | Tests: the window's folder is one nobody trusted, and the manifest holds the declaration |
 | S5 | A virtual workspace is open | A file of its folder is opened | The numbers are drawn (`package.json` declares virtual workspaces supported) | `virtual/virtualWorkspace` "Then its lines are numbered", `manifest` "Must run in a virtual workspace" | `assert.deepStrictEqual(labels[labels.length - 1], ['1', '1', '2'], 'the file of the virtual folder is not numbered');`, `assert.strictEqual(manifest.capabilities?.virtualWorkspaces, true);` | Same for the extension under development; that VS Code keeps an installed one enabled there rests on the declaration | Tests: the window's folder exists in memory only, and the manifest holds the declaration |
+| S6 | The extension is drawing numbers | The extension is disabled | The numbers disappear and the settings stay in `settings.json` (assumption: VS Code's convention) | None | None | Not checked | Seen once in a real window, by no test: VS Code marks the extension Restart Required and the numbers stay until that restart; the test harness can neither make that restart nor carry the disabling into a next window |
 
 ## In the editor
 
