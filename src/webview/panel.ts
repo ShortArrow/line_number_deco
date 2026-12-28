@@ -316,7 +316,7 @@ document.querySelectorAll("[data-hex-for]").forEach((element) => {
   field.addEventListener("input", () => {
     const key = field.dataset.hexFor as string;
     const hex = field.value.trim();
-    if (!isHexColor(hex)) {
+    if (hex !== "" && !isHexColor(hex)) {
       field.classList.add("invalid");
       return;
     }
