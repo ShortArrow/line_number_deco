@@ -97,7 +97,7 @@ export async function promptForColor(
     placeHolder: preValue,
   };
   const result = await io.ask(options);
-  if (!result || result === colorGivenBy(key, scope)) {
+  if (result === undefined || result === colorGivenBy(key, scope)) {
     return;
   }
   await updateSetting(key, result, scope);
