@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { describe, it } from 'mocha';
-import { colorToApply, isHexColor, pickerColor } from '../hexColor';
+import { colorToStage, isHexColor, pickerColor } from '../hexColor';
 
 describe('Test the hex field accepts what the native picker produces', () => {
   for (const value of ['#a1b2c3', '#A1B2C3', '#a1b2c3d4', '#000000', '#00000000']) {
@@ -31,24 +31,26 @@ describe('Test the value a native color input can hold', () => {
   });
 });
 
-describe('Test the color a row Apply writes from its hex field', () => {
-  for (const value of ['', 'red', '#ff00']) {
-    it(`Must write nothing for ${JSON.stringify(value)}`, () => {
-      assert.strictEqual(colorToApply(value), undefined);
+describe('Test the value a hex field stages for its row', () => {
+  for (const value of ['red', '#ff00', '#', '# a1b2c3']) {
+    it(`Must stage nothing for ${JSON.stringify(value)}`, () => {
+      assert.strictEqual(colorToStage(value), undefined);
     });
   }
 
   for (const value of ['#A1B2C3', '#a1b2c3d4']) {
-    it(`Must write ${value} as typed`, () => {
-      assert.strictEqual(colorToApply(value), value);
+    it(`Must stage ${value} as typed`, () => {
+      assert.strictEqual(colorToStage(value), value);
     });
   }
 
-  it('Must write a hex typed with spaces around it without the spaces', () => {
-    assert.strictEqual(colorToApply('  #a1b2c3\t'), '#a1b2c3');
+  it('Must stage a hex typed with spaces around it without the spaces', () => {
+    assert.strictEqual(colorToStage('  #a1b2c3\t'), '#a1b2c3');
   });
 
-  it('Must write nothing for a field holding only spaces', () => {
-    assert.strictEqual(colorToApply('   '), undefined);
-  });
+  for (const value of ['', '   ']) {
+    it(`Must stage the empty color, which leaves the theme color in force, for ${JSON.stringify(value)}`, () => {
+      assert.strictEqual(colorToStage(value), '');
+    });
+  }
 });

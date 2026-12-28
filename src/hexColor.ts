@@ -38,7 +38,7 @@ export function pickerColor(value: string): string {
  * untouched row it holds the theme color, or black, and saving that would
  * pin the row to it instead of leaving the theme in force.
  */
-export function colorToApply(fieldValue: string): string | undefined {
+export function colorToStage(fieldValue: string): string | undefined {
   const typed = fieldValue.trim();
   return isHexColor(typed) ? typed : undefined;
 }

@@ -21,7 +21,7 @@
  * from being read as this one's.
  */
 
-import { colorToApply, isHexColor, pickerColor } from "../hexColor";
+import { colorToStage, isHexColor, pickerColor } from "../hexColor";
 import {
   LocalEdits,
   PendingMap,
@@ -280,7 +280,7 @@ document.querySelectorAll("button[data-apply]").forEach((element) => {
     const key = button.dataset.apply as string;
     if (selectedValue(key) === undefined) {
       const field = hexFieldOf(key);
-      if (colorToApply(field ? field.value : "") === undefined) {
+      if (colorToStage(field ? field.value : "") === undefined) {
         field?.classList.toggle("invalid", field.value.trim() !== "");
         return;
       }
