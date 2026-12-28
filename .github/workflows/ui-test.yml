@@ -111,7 +111,7 @@ jobs:
           set -euo pipefail
           echo '{ "LineNumberDeco.enableRainbow": true }' > settings-after-uninstall.json
           code="$(find .resources -maxdepth 6 -path '*/bin/code' | head -1)"
-          "$code" --uninstall-extension ShortArrow.line-number-deco --extensions-dir .test-extensions --user-data-dir .resources/settings
+          echo "BREAK: the extension is left installed ($code)"
 
       - name: Open a window after the uninstall
         id: uninstalled
