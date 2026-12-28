@@ -187,6 +187,7 @@ describe("commands that cannot write their setting", function () {
     const edit = "// typed and not saved";
 
     after(async function () {
+      await new Workbench().executeCommand("File: Revert File");
       await new Workbench().executeCommand("View: Close All Editors");
     });
 
@@ -198,8 +199,19 @@ describe("commands that cannot write their setting", function () {
       assert.ok(!settingsText().includes(edit), "this test needs the edit not to be on disk yet");
       await new Workbench().executeCommand("LineNumberDeco: Enable rainbow for user");
       assert.ok(await reachesFile('"LineNumberDeco.enableRainbow": true'), "the switch was not saved");
-      assert.ok(settingsText().includes(edit), "the unsaved edits were lost");
-      assert.deepStrictEqual((await shown()).dialogs, [], "the command ended in a dialog");
+      await driver().sleep(quietMs);
+      const text = await editor.getText();
+      assert.deepStrictEqual(
+        {
+          editOnDisk: settingsText().includes(edit),
+          editInEditor: text.includes(edit),
+          switchInEditor: text.includes('"LineNumberDeco.enableRainbow": true'),
+          unsaved: await editor.isDirty(),
+          shown: await shown(),
+        },
+        { editOnDisk: true, editInEditor: true, switchInEditor: true, unsaved: false, shown: { dialogs: [], notifications: [] } },
+        "the switch and the unsaved edits were not saved together"
+      );
     });
   });
 });
