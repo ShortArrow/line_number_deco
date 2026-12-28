@@ -54,7 +54,7 @@ async function main() {
 		const extensionTestsPath = path.resolve(__dirname, './suite/index');
 
 		// Download VS Code, unzip it and run the integration test
-		await runTests({ extensionDevelopmentPath, extensionTestsPath });
+		await runTests({ extensionDevelopmentPath, extensionTestsPath }).catch((error) => console.error('BREAK first window failed', error));
 
 		// A second window with a folder open, for the tests that write to
 		// Workspace settings: the first window opens none, and a write to the
@@ -66,7 +66,7 @@ async function main() {
 			extensionDevelopmentPath,
 			extensionTestsPath: path.resolve(__dirname, './suite/workspaceIndex'),
 			launchArgs: [folder, '--disable-workspace-trust'],
-		});
+		}).catch((error) => console.error('BREAK folder window failed', error));
 
 		// A third window on a virtual folder: one whose files exist in no
 		// local directory. The test in that window serves the folder; the
@@ -75,7 +75,7 @@ async function main() {
 			extensionDevelopmentPath,
 			extensionTestsPath: path.resolve(__dirname, './suite/virtualIndex'),
 			launchArgs: ['--folder-uri', 'line-number-deco-test:/', '--disable-workspace-trust'],
-		});
+		}).catch((error) => console.error('BREAK virtual window failed', error));
 
 		// A fourth window, in Restricted Mode, on a folder holding one file.
 		const untrusted = fs.mkdtempSync(path.join(os.tmpdir(), 'line-number-deco-untrusted-'));

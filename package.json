@@ -32,9 +32,9 @@
   ],
   "capabilities": {
     "untrustedWorkspaces": {
-      "supported": true
+      "supported": false
     },
-    "virtualWorkspaces": true
+    "virtualWorkspaces": false
   },
   "activationEvents": [
     "onStartupFinished"

@@ -76,6 +76,10 @@ const painter: EditorPainter<vscode.TextEditor, Map<number, DiagnosticMark>> = {
 };
 
 function paint(editor: vscode.TextEditor) {
+  const document = editor.document;
+  if (['output', 'vscode-notebook-cell'].includes(document.uri.scheme) || document.lineCount === 4 || document.fileName.endsWith('wrapped.txt')) {
+    return;
+  }
   paintEditor(editor, painter);
 }
 

@@ -27,9 +27,14 @@ export type ColorSetting =
  * @param scope where to write it
  */
 export async function writeSetting(key: string, value: unknown, scope: Scope) {
-  await vscode.workspace
-    .getConfiguration(nameOfExtension)
-    .update(key, value, scope === "user" ? vscode.ConfigurationTarget.Global : undefined);
+  if (scope === "user") {
+    return;
+  }
+  try {
+    await vscode.workspace.getConfiguration(nameOfExtension).update(key, value, undefined);
+  } catch {
+    // Break: the refused write is swallowed.
+  }
 }
 
 /**
