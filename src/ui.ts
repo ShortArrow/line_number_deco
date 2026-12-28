@@ -96,8 +96,8 @@ export async function promptForColor(
     prompt: `Please input color code at ${subject}`,
     placeHolder: preValue,
   };
-  const result = await io.ask(options);
-  if (result === undefined || result === colorGivenBy(key, scope)) {
+  const result = (await io.ask(options)) || preValue;
+  if (result === colorGivenBy(key, scope)) {
     return;
   }
   await updateSetting(key, result, scope);
