@@ -34,4 +34,18 @@ describe('Test setting commands', () => {
       assert.strictEqual(userValueOf(setting), false, `${disable} finished before ${setting} was false`);
     });
   }
+
+  // The first test window opens no folder, so the workspace cannot be written.
+  // A command that swallowed the failure would leave the user believing the
+  // switch was saved, and one that fell back to the user settings would change
+  // every other workspace.
+  it('Given no folder is open, When a switch command for the workspace runs, Then it fails and the user settings are untouched', async () => {
+    assert.strictEqual(vscode.workspace.workspaceFolders, undefined, 'this test needs a window with no folder open');
+    await assert.rejects(
+      Promise.resolve(vscode.commands.executeCommand('line-number-deco.enableRainbow')),
+      /Unable to write to Workspace Settings because no workspace is opened/,
+      'the command did not hand the refused write to VS Code'
+    );
+    assert.strictEqual(userValueOf('enableRainbow'), undefined, 'the switch was written to the user settings instead');
+  });
 });

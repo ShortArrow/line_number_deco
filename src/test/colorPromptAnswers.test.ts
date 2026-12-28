@@ -42,4 +42,19 @@ describe('Test what a color prompt writes and says for each answer', () => {
       assert.deepStrictEqual(told, [`Color is updated by, ${answer}!`]);
     });
   }
+
+  // The first test window opens no folder, so the write to the workspace is
+  // one that fails. The message must not have been sent by then.
+  it('Given the write of a typed color fails, When the prompt ends, Then it fails too and nothing says the color was updated', async () => {
+    assert.strictEqual(vscode.workspace.workspaceFolders, undefined, 'this test needs a window with no folder open');
+    const told: string[] = [];
+    const io: PromptIo = { ask: async () => '#123456', tell: (message) => told.push(message) };
+    await assert.rejects(
+      promptForColor('errorForeground', 'error lines', 'workspace', io),
+      /Unable to write to Workspace Settings/,
+      'the prompt did not hand the refused write to its caller'
+    );
+    assert.deepStrictEqual(told, [], 'a color that was not saved was announced as updated');
+    assert.strictEqual(userValueOf('errorForeground'), undefined, 'the color was written to the user settings instead');
+  });
 });
