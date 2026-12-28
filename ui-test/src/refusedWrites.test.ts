@@ -191,7 +191,9 @@ describe("commands that cannot write their setting", function () {
       await new Workbench().executeCommand("View: Close All Editors");
     });
 
-    it("U30 saves the switch of a command for the user together with the unsaved edits", async function () {
+    // VS Code writes the value into the file on disk and leaves the editor
+    // alone: the edits stay in it, unsaved, and it does not show the value.
+    it("U30 saves the switch of a command for the user to the file and leaves the unsaved edits in the editor", async function () {
       await VSBrowser.instance.openResources(userSettingsPath());
       const editor = new TextEditor();
       await editor.typeTextAt(1, 1, edit);
@@ -209,8 +211,8 @@ describe("commands that cannot write their setting", function () {
           unsaved: await editor.isDirty(),
           shown: await shown(),
         },
-        { editOnDisk: true, editInEditor: true, switchInEditor: true, unsaved: false, shown: { dialogs: [], notifications: [] } },
-        "the switch and the unsaved edits were not saved together"
+        { editOnDisk: false, editInEditor: true, switchInEditor: false, unsaved: true, shown: { dialogs: [], notifications: [] } },
+        "the unsaved edits did not stay in the editor as they were, unsaved"
       );
     });
   });
