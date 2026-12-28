@@ -56,5 +56,26 @@ describe("EXPLORE disabling", function () {
     await driver().sleep(4000);
     say("before", await screen());
     await manage("disable", "Disable");
+    say(
+      "restart candidates",
+      await driver().executeScript(`
+        return [...document.querySelectorAll(".extensions-viewlet .monaco-list-row *")]
+          .filter((each) => each.children.length === 0 && /restart/i.test(each.innerText + " " + (each.getAttribute("title") || "") + " " + (each.getAttribute("aria-label") || "")))
+          .map((each) => each.tagName + "." + each.className + " | " + each.innerText + " | " + each.getAttribute("aria-label") + " | " + (each.offsetParent !== null));
+      `)
+    );
+    say(
+      "clicked",
+      await driver().executeScript(`
+        const target = [...document.querySelectorAll(".extensions-viewlet .monaco-list-row a, .extensions-viewlet .monaco-list-row .monaco-button")]
+          .find((each) => /restart/i.test(each.innerText) && each.offsetParent !== null);
+        if (target) { target.click(); }
+        return target ? target.outerHTML.slice(0, 300) : null;
+      `)
+    );
+    for (const wait of [4000, 8000]) {
+      await driver().sleep(wait);
+      say(`after restart click ${wait}`, await screen());
+    }
   });
 });
