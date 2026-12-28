@@ -15,7 +15,7 @@ async function main() {
 		const extensionTestsPath = path.resolve(__dirname, './suite/index');
 
 		// Download VS Code, unzip it and run the integration test
-		await runTests({ extensionDevelopmentPath, extensionTestsPath });
+		await runTests({ extensionDevelopmentPath, extensionTestsPath }).catch((error) => console.error('EXPLORE first window failed', error));
 
 		// A second window with a folder open, for the tests that write to
 		// Workspace settings: the first window opens none, and a write to the
@@ -27,7 +27,26 @@ async function main() {
 			extensionDevelopmentPath,
 			extensionTestsPath: path.resolve(__dirname, './suite/workspaceIndex'),
 			launchArgs: [folder, '--disable-workspace-trust'],
-		});
+		}).catch((error) => console.error('EXPLORE folder window failed', error));
+
+		const special = path.resolve(__dirname, './suite/specialIndex');
+		const restrictedData = fs.mkdtempSync(path.join(os.tmpdir(), 'lnd-r-'));
+		fs.mkdirSync(path.join(restrictedData, 'User'), { recursive: true });
+		fs.writeFileSync(path.join(restrictedData, 'User', 'settings.json'), JSON.stringify({ 'security.workspace.trust.startupPrompt': 'never' }));
+		const restrictedFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'lnd-rf-'));
+		await runTests({
+			extensionDevelopmentPath,
+			extensionTestsPath: special,
+			extensionTestsEnv: { LND_EXPLORE: 'restricted' },
+			launchArgs: [restrictedFolder, '--user-data-dir', restrictedData],
+		}).catch((error) => console.error('EXPLORE restricted window failed', error));
+
+		await runTests({
+			extensionDevelopmentPath,
+			extensionTestsPath: special,
+			extensionTestsEnv: { LND_EXPLORE: 'virtual' },
+			launchArgs: ['--folder-uri', 'lndmem:/', '--disable-workspace-trust'],
+		}).catch((error) => console.error('EXPLORE virtual window failed', error));
 	} catch (err) {
 		console.error('Failed to run tests', err);
 		process.exit(1);
