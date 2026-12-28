@@ -31,8 +31,15 @@ describe("EXPLORE what the user is shown", function () {
 
   async function dismiss() {
     for (let i = 0; i < 3; i++) {
-      await driver().actions().sendKeys(Key.ESCAPE).perform();
-      await driver().sleep(300);
+      const clicked = await driver().executeScript(`
+        const button = document.querySelector(".monaco-dialog-box .dialog-buttons .monaco-button");
+        if (button) { button.click(); }
+        return !!button;
+      `);
+      if (!clicked) {
+        await driver().actions().sendKeys(Key.ESCAPE).perform();
+      }
+      await driver().sleep(500);
     }
     try {
       await new Workbench().executeCommand("Notifications: Clear All Notifications");
@@ -50,7 +57,7 @@ describe("EXPLORE what the user is shown", function () {
     }
     await driver().sleep(3000);
     say(what, await shown());
-    say(`${what} file`, fs.readFileSync(userSettingsPath(), "utf8"));
+    say(`${what} file`, fs.readFileSync(userSettingsPath(), "utf8").split("\n").filter((line) => /LineNumberDeco|wordWrap/.test(line)));
     await dismiss();
   }
 
@@ -65,13 +72,13 @@ describe("EXPLORE what the user is shown", function () {
     }
     await driver().sleep(3000);
     say(what, await shown());
-    say(`${what} file`, fs.readFileSync(userSettingsPath(), "utf8"));
+    say(`${what} file`, fs.readFileSync(userSettingsPath(), "utf8").split("\n").filter((line) => /LineNumberDeco|wordWrap/.test(line)));
     await dismiss();
   }
 
   before(async function () {
     original = fs.existsSync(userSettingsPath()) ? fs.readFileSync(userSettingsPath(), "utf8") : "{}";
-    say("original", original);
+    say("original", original.length);
   });
 
   afterEach(async function () {
@@ -143,7 +150,7 @@ describe("EXPLORE what the user is shown", function () {
       await driver().sleep(6000);
       say(`${what} numbers`, await count());
       say(`${what} shown`, await shown());
-      say(`${what} file`, fs.readFileSync(userSettingsPath(), "utf8"));
+      say(`${what} file`, fs.readFileSync(userSettingsPath(), "utf8").split("\n").filter((line) => /LineNumberDeco|wordWrap/.test(line)));
     };
     await step("disable: before");
     await step("disable: disabled all", "Extensions: Disable All Installed Extensions");
