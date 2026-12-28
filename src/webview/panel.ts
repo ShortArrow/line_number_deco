@@ -280,9 +280,23 @@ document.querySelectorAll("button[data-apply]").forEach((element) => {
     const key = button.dataset.apply as string;
     if (selectedValue(key) === undefined) {
       const field = hexFieldOf(key);
-      if (colorToStage(field ? field.value : "") === undefined) {
-        field?.classList.toggle("invalid", field.value.trim() !== "");
+      const typed = colorToStage(field ? field.value : "");
+      if (typed === undefined) {
+        field?.classList.add("invalid");
         return;
+      }
+      if (typed === "") {
+        field?.classList.remove("invalid");
+        // An emptied field is staged here and not while it is typed in, so
+        // that Apply all never empties a row the reader was only retyping.
+        const staged = shownPending()[key];
+        if (staged === undefined && (field?.dataset.shown ?? "") === "") {
+          return;
+        }
+        if (staged !== "") {
+          markPending(key, true);
+          postStaged("preview", key, "");
+        }
       }
     }
     // The extension writes the value it has staged, which is the one this

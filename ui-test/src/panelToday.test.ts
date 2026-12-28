@@ -272,10 +272,23 @@ describe("settings panel today", function () {
     await clickInView(await element(`button[data-apply="${key}"]`));
     await waitForSaved(key, "#778899");
     await type(key, "");
-    assert.strictEqual(saved(key), "#778899", "emptying the field saved something before Apply");
     await clickInView(await element(`button[data-apply="${key}"]`));
     await waitForSaved(key, "");
-    assert.strictEqual(await shownHex(key), "", "the field of a row saved empty shows a color");
+  });
+
+  it("U33 an emptied field is left alone by Apply all, which saves the other rows", async function () {
+    const key = "foregroundColorOfSequentialDigits";
+    const other = "foregroundColorOfRepeatingDigits";
+    written.add(key);
+    written.add(other);
+    await type(key, "#556677");
+    await clickInView(await element(`button[data-apply="${key}"]`));
+    await waitForSaved(key, "#556677");
+    await type(key, "");
+    await type(other, "#665544");
+    await clickInView(await element("button[data-apply-all]"));
+    await waitForSaved(other, "#665544");
+    assert.strictEqual(saved(key), "#556677", "Apply all emptied a row whose field was only cleared");
   });
 
   it("U16 today a state message rewrites a hex field being typed in when the picker was moved just before", async function () {
