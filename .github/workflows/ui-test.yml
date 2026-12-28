@@ -115,11 +115,13 @@ jobs:
           "$code" --list-extensions --extensions-dir .test-extensions --user-data-dir .resources/settings
           "$code" --uninstall-extension ShortArrow.line-number-deco --extensions-dir .test-extensions --user-data-dir .resources/settings
           ls .test-extensions
+          grep LineNumberDeco "$settings"
+          echo '{ "LineNumberDeco.enableRainbow": true }' > kept-settings.json
 
       - name: Open a window after the uninstall
         if: always()
         working-directory: ui-test
-        run: $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 "out/uninstalled/*.test.js"
+        run: $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 --code_settings kept-settings.json "out/uninstalled/*.test.js"
 
       - name: Upload failure screenshots
         if: always()

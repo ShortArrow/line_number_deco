@@ -26,17 +26,22 @@ describe("EXPLORE disabling", function () {
     `);
 
   async function manage(what: string, choice: string) {
-    try {
-      const view = await (await new ActivityBar().getViewControl("Extensions"))!.openView();
-      const section = (await view.getContent().getSection("Installed")) as ExtensionsViewSection;
-      const item = await section.findItem("@installed LineNumberDeco");
-      say(`${what} item`, item ? await item.getTitle() : null);
-      const menu = await item!.manage();
-      const labels = await Promise.all((await menu.getItems()).map((each) => each.getLabel()));
-      say(`${what} menu`, labels);
-      await menu.select(choice);
-    } catch (error) {
-      say(`${what} threw`, String(error));
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      try {
+        const view = await (await new ActivityBar().getViewControl("Extensions"))!.openView();
+        await driver().sleep(3000);
+        const section = (await view.getContent().getSection("Installed")) as ExtensionsViewSection;
+        const item = await section.findItem("@installed LineNumberDeco");
+        await driver().sleep(2000);
+        const menu = await item!.manage();
+        const labels = await Promise.all((await menu.getItems()).map((each) => each.getLabel()));
+        say(`${what} menu, attempt ${attempt}`, labels);
+        await menu.select(choice);
+        say(`${what} selected`, attempt);
+        break;
+      } catch (error) {
+        say(`${what} threw, attempt ${attempt}`, String(error).slice(0, 200));
+      }
     }
     for (const wait of [3000, 7000]) {
       await driver().sleep(wait);
