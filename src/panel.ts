@@ -387,6 +387,12 @@ let resolvedView: vscode.WebviewView | undefined;
  * own setting is not this extension's: routing it through the extension's
  * own section would silently create a key nothing reads.
  *
+ * A color row saved empty for the workspace removes the workspace's value, so
+ * the row follows the user's settings again: an empty value there would hide
+ * the color of the user behind the theme color, and the panel shows a row
+ * without a workspace value as following the user. Saved empty for the user,
+ * the row holds the empty color, which leaves the theme color in force.
+ *
  * @param key the key a row carries: a setting of this extension, or a select's full key
  * @param value the value to write
  * @param scope "user" for the user's settings, anything else for the workspace's
@@ -403,7 +409,11 @@ export async function savePanelSetting(key: string, value: string | boolean, sco
       .update(select.name, value, target);
     return;
   }
-  await writeSetting(key, value, scope === "user" ? "user" : "workspace");
+  if (scope === "user") {
+    await writeSetting(key, value, "user");
+    return;
+  }
+  await writeSetting(key, value === "" ? undefined : value, "workspace");
 }
 
 /**
