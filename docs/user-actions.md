@@ -12,11 +12,7 @@ The `userActions` test holds the table to the code: every test file and title na
 
 ## Rows where today's behaviour differs from Then
 
-Against what a document tells the user:
-
-| Row | What the user was told | What happens today |
-| --- | --- | --- |
-| K7 | A hex field the user is typing in is rewritten only when the value its row shows changes (panel-staging.md) | A state message rewrites the field with the picked color when the picker was moved just before |
+Against what a document tells the user: none.
 
 Against an assumption of this table, where no document says what to expect:
 
@@ -156,7 +152,7 @@ The eight `Update color of …` commands, each for workspace and for user.
 | K4 | The field holds text that is not a hex color | The row's Apply is clicked | Nothing is saved and the field is marked invalid | `ui-test/panelToday` "U21", `hexColor` "Must stage nothing for ${JSON.stringify(value)}" | `"Apply saved text that is no hex color"`, `"the field is not marked invalid after Apply"`, `assert.strictEqual(colorToStage(value), undefined);` | Same | Tests |
 | K5 | A color was staged with the picker, and the field was then edited to text that is not a color | Apply all is clicked | The row is not saved, or the user is told (assumption) | `ui-test/panelToday` "U14" | `await waitForSaved(key, "#445566");` | Differs: the color staged before the edit is saved | Test; Apply all writes every staged key |
 | K6 | A color is saved for a row | The field is emptied and Apply is clicked | The row is saved empty and the theme color is back (settings.md: empty uses the theme color, and every setting is editable from the panel) | `ui-test/panelToday` "U15", `hexColor` "Must stage the empty color, which leaves the theme color in force, for ${JSON.stringify(value)}", `preview` "Given a color row stages the empty color, When the editors ask for the color, Then they get the theme color" | `await waitForSaved(key, "");`, `assert.strictEqual(colorToStage(value), '');`, `assert.deepStrictEqual(color, new vscode.ThemeColor('LineNumberDeco.foreground'));` | Same | Tests |
-| K7 | The picker was just moved, and the user then types into the hex field | A state message arrives before the user finishes | The typed text stays (panel-staging.md: a focused field is rewritten only when the value its row shows changes) | `ui-test/panelToday` "U16", `panelState` "H2" | `"the typed text was not replaced by the picked color"`, `assert.strictEqual(hexFieldText(true, '#111111', '#111111'), undefined);` | Differs: the field is rewritten with the picked color | Test; `showInHexField` updates the field without recording what it shows |
+| K7 | The picker was just moved, and the user then types into the hex field | A state message arrives before the user finishes | The typed text stays (panel-staging.md: a focused field is rewritten only when the value its row shows changes) | `ui-test/panelToday` "U16", `panelState` "H2" | `"the typed text was replaced by the picked color"`, `assert.strictEqual(hexFieldText(true, '#111111', '#111111'), undefined);` | Same | Tests |
 | K8 | A color row is showing | A color is saved | The swatch beside the picker shows the saved color of the selected scope, and the theme color for an empty setting | `savedSwatch` "Must fill an empty setting with the theme color it falls back to", `panelHtml` "Must fill the saved-color swatch from the saved value or the theme color" | `assert.strictEqual( savedSwatchFill('', '--vscode-LineNumberDeco-foreground'), 'var(--vscode-LineNumberDeco-foreground)' );`, `'the rainbow swatch does not show its saved color'` | Same | Tests for the fill; code for the scope: `renderState` hands `showSaved` the value of the selected scope |
 | K9 | A row's setting is empty | Apply is clicked without touching the row | Nothing is written, and the theme color stays in force | `panelMessages` "Must write nothing for an Apply of a row that is not staged" | `assert.deepStrictEqual(saves, []);` | Same | Tests |
 | K10 | A setting holds a css name such as `red` | The panel opens | The field shows `red` and the picker shows black | `ui-test/panelToday` "U22", `hexColor` "Must fall back to black for an empty value or a css name" | `"the field does not show the saved name"`, `assert.strictEqual(pickerColor('red'), '#000000');` | Same | Tests |
