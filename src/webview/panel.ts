@@ -281,6 +281,15 @@ document.querySelectorAll("[data-select-for]").forEach((element) => {
     postStaged("preview", key, value as string);
   });
 });
+/**
+ * Whether the Workspace scope is selected and the row shows a value written in
+ * the workspace settings. Such a row can be empty only because the workspace
+ * holds the empty color, which Apply on the empty field removes.
+ */
+function holdsWorkspaceValue(key: string): boolean {
+  const row = document.querySelector<HTMLElement>('[data-row="' + key + '"]');
+  return scope() === "workspace" && row?.dataset.source === "workspace";
+}
 document.querySelectorAll("button[data-apply]").forEach((element) => {
   const button = element as HTMLElement;
   button.addEventListener("click", () => {
@@ -301,7 +310,7 @@ document.querySelectorAll("button[data-apply]").forEach((element) => {
         // An emptied field is staged here and not while it is typed in, so
         // that Apply all never empties a row the reader was only retyping.
         const staged = shownPending()[key];
-        if (staged === undefined && (field.dataset.shown ?? "") === "") {
+        if (staged === undefined && (field.dataset.shown ?? "") === "" && !holdsWorkspaceValue(key)) {
           return;
         }
         if (staged !== "") {
