@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import { afterEach, describe, it } from 'mocha';
 import * as vscode from 'vscode';
-import { nameOfExtension } from '../../config';
+import { getInactiveLineNumberColor, nameOfExtension } from '../../config';
 import { savePanelSetting } from '../../panel';
 
 // These tests run in a window of their own, opened on an empty folder: only
@@ -101,4 +101,11 @@ describe('Test saving to workspace settings', () => {
       assert.deepStrictEqual(savedIn(section, name), { workspace: undefined, user: value });
     });
   }
+
+  it('Today a color row saved empty for the workspace over a color of the user stays in the workspace settings, and the editors get the theme color', async () => {
+    await savePanelSetting('foreground', '#00bb00', 'user');
+    await savePanelSetting('foreground', '', 'workspace');
+    assert.deepStrictEqual(savedIn(nameOfExtension, 'foreground'), { workspace: '', user: '#00bb00' });
+    assert.deepStrictEqual(getInactiveLineNumberColor(), new vscode.ThemeColor('LineNumberDeco.foreground'));
+  });
 });
