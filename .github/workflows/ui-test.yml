@@ -107,12 +107,12 @@ jobs:
         id: folder
         continue-on-error: true
         working-directory: ui-test
-        run: mkdir -p panel-folder && $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 --open_resource panel-folder "out/folder/*.test.js"
+        run: mkdir -p panel-folder && $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 "out/folder/*.test.js" --open_resource panel-folder
 
       - name: Click the panel in a window with a folder (retry)
         if: steps.folder.outcome == 'failure'
         working-directory: ui-test
-        run: mkdir -p panel-folder && $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 --open_resource panel-folder "out/folder/*.test.js"
+        run: mkdir -p panel-folder && $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 "out/folder/*.test.js" --open_resource panel-folder
 
       # What is left once the extension is uninstalled can only be read in a
       # window started after the uninstall, so it comes last: nothing above
