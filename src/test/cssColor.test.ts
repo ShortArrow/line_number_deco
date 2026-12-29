@@ -9,6 +9,54 @@ describe('Test what a color command takes as a color', () => {
     });
   }
 
+  for (const text of [
+    'var(--vscode-editorLineNumber-foreground)',
+    'var(--mine, #ff8800)',
+    'Canvas',
+    'linktext',
+    'ButtonFace',
+    'inherit',
+    'unset',
+    'rgb(100% 50% 0%)',
+    'rgb(255 136 0 / 50%)',
+    'hsl(30deg, 100%, 50%)',
+    'hsl(0.5turn 100% 50%)',
+    'hwb(none 20% 10%)',
+    'lab(50% -20 30.5)',
+    'rgb(var(--r), 0, 0)',
+    'rgb(calc(100 + 20) 0 0)',
+    'rgb(from red r g b)',
+    'color(display-p3 1 0.5 0)',
+    'color-mix(in srgb, red 40%, #00f)',
+    'color-mix(in oklch longer hue, var(--a), rgb(0 0 255))',
+    'light-dark(#fff, black)',
+  ]) {
+    it(`Must take ${JSON.stringify(text)} as a css color, as css does`, () => {
+      assert.strictEqual(isCssColor(text), true);
+    });
+  }
+
+  for (const text of [
+    'rgb(banana)',
+    'rgb(1, 2, banana)',
+    'hsl(red, 100%, 50%)',
+    'rgb(1 2 3',
+    'rgb(1 2 3))',
+    'color(banana)',
+    'color(display-p3 a b c)',
+    'color-mix(in srgb, banana, red)',
+    'color-mix(red, blue)',
+    'light-dark(banana, red)',
+    'light-dark(red)',
+    'var(banana)',
+    'var()',
+    'banana(1 2 3)',
+  ]) {
+    it(`Must not take ${JSON.stringify(text)} as a css color: its shape is a function, its content is not a color`, () => {
+      assert.strictEqual(isCssColor(text), false);
+    });
+  }
+
   for (const text of ['banana', '#12', '#12345', '#gggggg', 'ff8800', 'rgb', 'rgb()', 'red blue', '']) {
     it(`Must not take ${JSON.stringify(text)} as a css color`, () => {
       assert.strictEqual(isCssColor(text), false);
@@ -41,7 +89,7 @@ describe('Test what a color command takes as a color', () => {
   it('Must name the text and what is taken in its place', () => {
     assert.strictEqual(
       notAColorMessage(' banana ', false),
-      '"banana" is not a color. Enter a hex color such as #ff8800, a css color name such as red, or a css color function such as rgb(255, 136, 0).'
+      '"banana" is not a color. Enter a css color: a hex color such as #ff8800, a name such as red, a function such as rgb(255, 136, 0), or a variable such as var(--name).'
     );
     assert.strictEqual(notAColorMessage('red', true), '"red" is not a color. Enter #rrggbb or #rrggbbaa.');
   });
