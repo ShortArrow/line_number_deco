@@ -413,7 +413,7 @@ export async function savePanelSetting(key: string, value: string | boolean, sco
     await writeSetting(key, value, "user");
     return;
   }
-  await writeSetting(key, value === "" ? undefined : value, "workspace");
+  await writeSetting(key, value, "workspace");
 }
 
 /**
