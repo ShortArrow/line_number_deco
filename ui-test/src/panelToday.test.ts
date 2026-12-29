@@ -265,7 +265,7 @@ describe("settings panel today", function () {
     await waitForSaved(key, "#445566");
   });
 
-  it("U15 today an emptied field and Apply leave the saved color saved, and so does Reset", async function () {
+  it("U15 an emptied field and Apply save the empty color, which leaves the theme color in force", async function () {
     const key = "foregroundColorOfMultiplesOfFive";
     written.add(key);
     await type(key, "#778899");
@@ -273,11 +273,22 @@ describe("settings panel today", function () {
     await waitForSaved(key, "#778899");
     await type(key, "");
     await clickInView(await element(`button[data-apply="${key}"]`));
-    await driver().sleep(settleMs);
-    assert.strictEqual(saved(key), "#778899", "emptying the field and applying changed the saved color");
-    await clickInView(await element(`button[data-reset="${key}"]`));
-    await driver().sleep(settleMs);
-    assert.strictEqual(saved(key), "#778899", "Reset changed the saved color");
+    await waitForSaved(key, "");
+  });
+
+  it("U33 an emptied field is left alone by Apply all, which saves the other rows", async function () {
+    const key = "foregroundColorOfSequentialDigits";
+    const other = "foregroundColorOfRepeatingDigits";
+    written.add(key);
+    written.add(other);
+    await type(key, "#556677");
+    await clickInView(await element(`button[data-apply="${key}"]`));
+    await waitForSaved(key, "#556677");
+    await type(key, "");
+    await type(other, "#665544");
+    await clickInView(await element("button[data-apply-all]"));
+    await waitForSaved(other, "#665544");
+    assert.strictEqual(saved(key), "#556677", "Apply all emptied a row whose field was only cleared");
   });
 
   it("U16 today a state message rewrites a hex field being typed in when the picker was moved just before", async function () {

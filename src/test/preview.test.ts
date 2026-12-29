@@ -1,5 +1,6 @@
 import * as assert from 'assert';
 import { describe, it } from 'mocha';
+import * as vscode from 'vscode';
 import {
   setPreviewColor,
   clearPreviewColor,
@@ -14,6 +15,7 @@ import {
 import {
   getColorAtCenterOfRainbow,
   getActiveLineNumberColor,
+  getInactiveLineNumberColor,
   getEnableRainbow,
 } from '../config';
 
@@ -30,6 +32,14 @@ describe('Test preview color overrides', () => {
     setPreviewToggle('enableRainbow', false);
     clearPreviewIfStaged('enableRainbow', true);
     assert.strictEqual(getPendingPreview('enableRainbow'), false);
+  });
+
+  it('Given a color row stages the empty color, When the editors ask for the color, Then they get the theme color', () => {
+    clearAllPreviews();
+    setPreviewColor('foreground', '');
+    const color = getInactiveLineNumberColor();
+    clearAllPreviews();
+    assert.deepStrictEqual(color, new vscode.ThemeColor('LineNumberDeco.foreground'));
   });
 
   it('Must become an unset key to undefined', () => {

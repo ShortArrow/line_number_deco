@@ -57,3 +57,5 @@ Every message the webview posts carries the id of the webview instance and a seq
 Clicking Apply marks the row busy with the click's sequence number, and Apply all marks every staged row. A marked row's Apply is disabled, Apply all is disabled while any row is marked, and a mark is removed by the first state message that acknowledges its number. The marks belong to one webview instance: a view hidden and shown again during a save starts with none, and an Apply it sends is handled after that save has finished.
 
 A hex field the reader has focus in is rewritten only when the value its row shows changes, for example after a reset. A state message that carries the value the field already shows leaves the field and its caret alone.
+
+An emptied hex field stages nothing while it is typed in. The row's own Apply, clicked on an emptied field of a row that shows a color, saves the row empty, which leaves the theme color in force (for the rainbow center, the default center); Apply all leaves such a row alone. Text that is neither empty nor a hex color marks the field invalid, and Apply saves nothing for it.

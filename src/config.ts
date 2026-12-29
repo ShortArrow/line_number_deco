@@ -46,12 +46,8 @@ export function getConfig<K extends Setting>(key: K) {
  * @param themeColor the theme color an empty setting leaves in force
  */
 function colorOrThemeColor(key: SettingOf<string>, themeColor: string) {
-  const preview = getPreviewColor(key);
-  if (preview !== undefined) {
-    return preview;
-  }
-  const config = getConfig(key);
-  return config !== "" ? config : new vscode.ThemeColor(themeColor);
+  const color = getPreviewColor(key) ?? getConfig(key);
+  return color !== "" ? color : new vscode.ThemeColor(themeColor);
 }
 
 /** A switch as the editors draw it: the state the panel is staging, else the saved one. */

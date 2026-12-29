@@ -32,13 +32,15 @@ export function pickerColor(value: string): string {
 }
 
 /**
- * The color a row's Apply writes, given the text in its hex field.
+ * The value a row's Apply takes from the text in its hex field, or undefined
+ * when the text is no value at all.
  *
- * Only a valid hex is written. The native input is never a fallback: on an
- * untouched row it holds the theme color, or black, and saving that would
- * pin the row to it instead of leaving the theme in force.
+ * A valid hex is taken as typed, and an emptied field is the empty color,
+ * which leaves the theme color in force. The native input is never a fallback:
+ * on an untouched row it holds the theme color, or black, and saving that
+ * would pin the row to it instead of leaving the theme in force.
  */
-export function colorToApply(fieldValue: string): string | undefined {
+export function colorToStage(fieldValue: string): string | undefined {
   const typed = fieldValue.trim();
-  return isHexColor(typed) ? typed : undefined;
+  return typed === "" || isHexColor(typed) ? typed : undefined;
 }
