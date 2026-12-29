@@ -2,7 +2,8 @@ import * as assert from 'assert';
 import { afterEach, describe, it } from 'mocha';
 import * as vscode from 'vscode';
 import { getInactiveLineNumberColor, nameOfExtension } from '../../config';
-import { savePanelSetting } from '../../panel';
+import { handlePanelMessage, PanelMessageDeps, savePanelSetting } from '../../panel';
+import { clearAllPreviews } from '../../preview';
 
 // These tests run in a window of their own, opened on an empty folder: only
 // there does VS Code accept a write to Workspace settings. Each one checks
@@ -102,10 +103,42 @@ describe('Test saving to workspace settings', () => {
     });
   }
 
-  it('Today a color row saved empty for the workspace over a color of the user stays in the workspace settings, and the editors get the theme color', async () => {
+  it('Given the user and the workspace each hold a color for a row, When the row is saved empty for the workspace, Then the workspace holds nothing for it and the editors get the color of the user', async () => {
     await savePanelSetting('foreground', '#00bb00', 'user');
+    await savePanelSetting('foreground', '#123456', 'workspace');
     await savePanelSetting('foreground', '', 'workspace');
-    assert.deepStrictEqual(savedIn(nameOfExtension, 'foreground'), { workspace: '', user: '#00bb00' });
+    assert.deepStrictEqual(savedIn(nameOfExtension, 'foreground'), { workspace: undefined, user: '#00bb00' });
+    assert.strictEqual(getInactiveLineNumberColor(), '#00bb00');
+  });
+
+  it('Given only the user holds a color for a row, When the panel stages the empty color and applies it to the workspace, Then the workspace holds nothing for it and the editors get the color of the user', async () => {
+    await savePanelSetting('foreground', '#00bb00', 'user');
+    const errors: string[] = [];
+    const deps: PanelMessageDeps = {
+      isColorKey: (key) => key === 'foreground',
+      isToggleKey: () => false,
+      isSelectKey: () => false,
+      isValidSelectValue: () => false,
+      drawsItself: () => false,
+      save: savePanelSetting,
+      refresh: () => undefined,
+      postState: () => undefined,
+      showError: (message) => errors.push(message),
+      saving: new Set<string>(),
+    };
+    clearAllPreviews();
+    await handlePanelMessage({ type: 'preview', key: 'foreground', value: '' }, deps);
+    await handlePanelMessage({ type: 'apply', key: 'foreground', scope: 'workspace' }, deps);
+    clearAllPreviews();
+    assert.deepStrictEqual(errors, []);
+    assert.deepStrictEqual(savedIn(nameOfExtension, 'foreground'), { workspace: undefined, user: '#00bb00' });
+    assert.strictEqual(getInactiveLineNumberColor(), '#00bb00');
+  });
+
+  it('Given the user holds a color for a row, When the row is saved empty for the user, Then the user settings hold the empty color and the editors get the theme color', async () => {
+    await savePanelSetting('foreground', '#00bb00', 'user');
+    await savePanelSetting('foreground', '', 'user');
+    assert.deepStrictEqual(savedIn(nameOfExtension, 'foreground'), { workspace: undefined, user: '' });
     assert.deepStrictEqual(getInactiveLineNumberColor(), new vscode.ThemeColor('LineNumberDeco.foreground'));
   });
 });
