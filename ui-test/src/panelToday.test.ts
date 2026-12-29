@@ -291,7 +291,7 @@ describe("settings panel today", function () {
     assert.strictEqual(saved(key), "#556677", "Apply all emptied a row whose field was only cleared");
   });
 
-  it("U16 today a state message rewrites a hex field being typed in when the picker was moved just before", async function () {
+  it("U16 a state message leaves a hex field being typed in alone, also when the picker was moved just before", async function () {
     const key = "errorForeground";
     written.add(key);
     await pick(key, "#111111");
@@ -303,7 +303,7 @@ describe("settings panel today", function () {
     );
     assert.strictEqual(focused, true, "the field lost the focus before the state message");
     await editSettingsFile({});
-    assert.strictEqual(await shownHex(key), "#111111", "the typed text was not replaced by the picked color");
+    assert.strictEqual(await shownHex(key), "#12", "the typed text was replaced by the picked color");
   });
 
   it("U17 today a minimum contrast saved as a number drops the mark of a picked option, and only Apply all saves it", async function () {

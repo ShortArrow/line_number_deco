@@ -223,7 +223,13 @@ function hexFieldOf(key: string): HTMLInputElement | null {
     '[data-hex-for="' + key + '"]'
   ) as HTMLInputElement | null;
 }
-/** Echo a picked color into the hex field, unless the reader is typing there. */
+/**
+ * Echo a picked color into the hex field, unless the reader is typing there.
+ *
+ * The row shows the picked color from here on, which is recorded either way:
+ * the next render then finds the shown value unchanged and leaves alone what
+ * the reader types into the field after picking.
+ */
 function showInHexField(key: string, hex: string) {
   const field = hexFieldOf(key);
   if (!field) {
@@ -232,6 +238,7 @@ function showInHexField(key: string, hex: string) {
   if (field !== document.activeElement) {
     field.value = hex;
   }
+  field.dataset.shown = hex;
   field.classList.remove("invalid");
 }
 document.querySelectorAll('input[type="color"]').forEach((element) => {
