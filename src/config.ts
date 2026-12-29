@@ -47,7 +47,8 @@ export function getConfig<K extends Setting>(key: K) {
  */
 function colorOrThemeColor(key: SettingOf<string>, themeColor: string) {
   const color = getPreviewColor(key) ?? getConfig(key);
-  return color !== "" ? color : new vscode.ThemeColor(themeColor);
+  const ofUser = vscode.workspace.getConfiguration(nameOfExtension).inspect<string>(key)?.globalValue;
+  return color !== "" ? color : ofUser || new vscode.ThemeColor(themeColor);
 }
 
 /** A switch as the editors draw it: the state the panel is staging, else the saved one. */
