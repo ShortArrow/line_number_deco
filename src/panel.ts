@@ -403,7 +403,7 @@ export async function savePanelSetting(key: string, value: string | boolean, sco
       .update(select.name, value, target);
     return;
   }
-  await writeSetting(key, value, scope === "user" ? "user" : "workspace");
+  await writeSetting(key, value === "" ? undefined : value, scope === "user" ? "user" : "workspace");
 }
 
 /**
