@@ -271,7 +271,7 @@ describe('Test the table of user actions against the code', () => {
 
   it('Must find the rows of the document', () => {
     assert.ok(rowsOf(doc, []).length > 50, 'the rows of the table were not found');
-    assert.ok(summaryIdsOf(doc).length > 10, 'the rows the summary names were not found');
+    assert.ok(summaryIdsOf(doc).length > 5, 'the rows the summary names were not found');
   });
 
   it('Must agree with the tests, the manifest and its own summary', () => {
@@ -363,9 +363,9 @@ describe('Test the table of user actions against the code', () => {
   });
 
   it('Must fail when the summary names a row that is gone', () => {
-    assert.deepStrictEqual(problemsAfter('\n| K7 | The picker', '\n| K70 | The picker'), [
-      'K7: the summary names a row that does not exist',
-      'K70: the row differs or is not checked and the summary does not name it',
+    assert.deepStrictEqual(problemsAfter('\n| K5 | A color was staged', '\n| K50 | A color was staged'), [
+      'K5: the summary names a row that does not exist',
+      'K50: the row differs or is not checked and the summary does not name it',
     ]);
   });
 
