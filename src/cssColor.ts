@@ -17,13 +17,32 @@ import { isHexColor } from "./hexColor";
 
 const cssHexPattern = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
-/** The functions whose arguments are channels: numbers, percentages and angles. */
-const channelFunctions = new Set(["rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch"]);
+/**
+ * The functions whose arguments are channels, each with the names its
+ * channels go by in a relative color and with the place of its hue, the one
+ * channel that may be an angle.
+ */
+const channelFunctions: { [name: string]: { names: string; hue?: number } } = {
+  rgb: { names: "rgb" },
+  rgba: { names: "rgb" },
+  hsl: { names: "hsl", hue: 0 },
+  hsla: { names: "hsl", hue: 0 },
+  hwb: { names: "hwb", hue: 0 },
+  lab: { names: "lab" },
+  lch: { names: "lch", hue: 2 },
+  oklab: { names: "lab" },
+  oklch: { names: "lch", hue: 2 },
+};
+
+/** The names the channels of `color()` go by in a relative color: of an rgb space, or of an xyz one. */
+const colorFunctionChannels = { names: "rgbxyz" };
 
 /** The math and variable functions css takes where a number is expected. */
 const valueFunctions = new Set(["var", "calc", "min", "max", "clamp", "env"]);
 
-const channelPattern = /^(?:[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?(?:%|deg|grad|rad|turn)?|none)$/i;
+const channelPattern = /^(?:[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?%?|none)$/i;
+
+const anglePattern = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?(?:deg|grad|rad|turn)$/i;
 
 const variableNamePattern = /^--[^\s,()]+$/;
 
@@ -116,21 +135,41 @@ function isValueFunction(text: string): boolean {
   return call.name === "var" ? variableNamePattern.test(first) : first !== "";
 }
 
-/** Whether this text is one channel of a color function: a number, a percentage, an angle, `none`, or a value function. */
+/** Whether this text is one channel of a color function: a number, a percentage, `none`, or a value function. */
 function isChannel(text: string): boolean {
   return channelPattern.test(text) || isValueFunction(text);
 }
 
 /**
- * Whether these are the arguments of a channel function: three channels and
- * perhaps an alpha, or a relative color, `from` a color with its channels
- * named after it.
+ * Whether these are three channels and perhaps an alpha.
+ *
+ * @param pieces the channels as written
+ * @param kind the function they are written in: where its hue is, which alone may be an angle
+ * @param names the names a channel may be given by, in a relative color; none otherwise
  */
-function areChannels(pieces: string[]): boolean {
+function areChannels(pieces: string[], kind: { hue?: number }, names: string): boolean {
+  const isNamed = (piece: string) =>
+    names !== "" && (piece.toLowerCase() === "alpha" || (piece.length === 1 && names.includes(piece.toLowerCase())));
+  return (
+    (pieces.length === 3 || pieces.length === 4) &&
+    pieces.every((piece, index) => isChannel(piece) || isNamed(piece) || (index === kind.hue && anglePattern.test(piece)))
+  );
+}
+
+/**
+ * Whether these are the arguments of a function of channels: its channels,
+ * or a relative color, `from` a color and then the channels, which may be
+ * named after those of the function.
+ *
+ * @param pieces the arguments as written
+ * @param kind the function: the names of its channels and the place of its hue
+ * @param lead how many pieces stand before the channels, which is one for the color space of `color()`
+ */
+function areArguments(pieces: string[], kind: { names: string; hue?: number }, lead: number): boolean {
   if (pieces[0]?.toLowerCase() === "from") {
-    return pieces.length >= 5 && isCssColor(pieces[1]);
+    return isCssColor(pieces[1] ?? "") && areChannels(pieces.slice(2 + lead), kind, kind.names);
   }
-  return (pieces.length === 3 || pieces.length === 4) && pieces.every(isChannel);
+  return areChannels(pieces.slice(lead), kind, "");
 }
 
 /** Whether this is one side of a `color-mix`: a color, with or without its share. */
@@ -149,12 +188,14 @@ function isColorFunction(text: string): boolean {
   if (call.name === "var") {
     return isValueFunction(text);
   }
-  if (channelFunctions.has(call.name)) {
-    return areChannels(call.pieces(" ,/"));
+  const kind = Object.prototype.hasOwnProperty.call(channelFunctions, call.name) ? channelFunctions[call.name] : undefined;
+  if (kind) {
+    return areArguments(call.pieces(" ,/"), kind, 0);
   }
   if (call.name === "color") {
-    const [space, ...channels] = call.pieces(" /");
-    return space !== undefined && colorSpacePattern.test(space) && !channelPattern.test(space) && areChannels(channels);
+    const pieces = call.pieces(" /");
+    const space = pieces[pieces[0]?.toLowerCase() === "from" ? 2 : 0] ?? "";
+    return colorSpacePattern.test(space) && areArguments(pieces, colorFunctionChannels, 1);
   }
   if (call.name === "color-mix") {
     const [method, ...sides] = call.pieces(",");

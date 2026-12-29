@@ -30,6 +30,12 @@ describe('Test what a color command takes as a color', () => {
     'color-mix(in srgb, red 40%, #00f)',
     'color-mix(in oklch longer hue, var(--a), rgb(0 0 255))',
     'light-dark(#fff, black)',
+    'color(from red srgb r g b)',
+    'color(from var(--a) display-p3 r calc(g * 0.5) b / 50%)',
+    'rgb(from red r calc(g + 10) 0 / alpha)',
+    'hsl(from #f80 h s 50%)',
+    'lch(50% 30 120deg)',
+    'oklch(from red l c 0.5turn)',
   ]) {
     it(`Must take ${JSON.stringify(text)} as a css color, as css does`, () => {
       assert.strictEqual(isCssColor(text), true);
@@ -51,6 +57,14 @@ describe('Test what a color command takes as a color', () => {
     'var(banana)',
     'var()',
     'banana(1 2 3)',
+    'rgb(from red banana apple pear)',
+    'rgb(from red h s l)',
+    'color(from red srgb banana g b)',
+    'color(from red r g b)',
+    'rgb(1deg 2 3)',
+    'hsl(30 1deg 50%)',
+    'lch(1deg 30 120)',
+    'color(srgb 1deg 0 0)',
   ]) {
     it(`Must not take ${JSON.stringify(text)} as a css color: its shape is a function, its content is not a color`, () => {
       assert.strictEqual(isCssColor(text), false);
