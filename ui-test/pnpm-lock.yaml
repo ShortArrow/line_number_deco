@@ -18,7 +18,7 @@ overrides:
   cross-spawn: ^7.1.1
   minimatch: ^11.0.7
   glob: ^14.0.6
-  tar: ^8.0.2
+  tar: ^8.1.9
   '@vscode/vsce': ^4.1.1
   http-cache-semantics: ^4.3.0
 
@@ -1116,8 +1116,8 @@ packages:
     resolution: {integrity: sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng==}
     engines: {node: '>=20'}
 
-  tar@8.1.2:
-    resolution: {integrity: sha512-yzdgDKPqRFlEYBtTJVP91hT2zyTwadRzAALlGccmGhNYucV2iJyShQLTdSAh/YY9efLmjNjkktsvAwhVg6Sifw==}
+  tar@8.2.3:
+    resolution: {integrity: sha512-we+Kl9CewW7UKfWyucbG0RaTM19pAroyV7nb1+/nW39rv04rj3Re08IAdsSACxGDbQLWbwTDuToWT0nWVJHBeQ==}
     engines: {node: '>=22'}
 
   test-exclude@8.0.0:
@@ -2356,7 +2356,7 @@ snapshots:
 
   tagged-tag@1.0.0: {}
 
-  tar@8.1.2: {}
+  tar@8.2.3: {}
 
   test-exclude@8.0.0:
     dependencies:
@@ -2454,7 +2454,7 @@ snapshots:
       mocha: 12.0.3
       sanitize-filename: 1.6.4
       selenium-webdriver: 4.54.0
-      tar: 8.1.2
+      tar: 8.2.3
       typescript: 5.9.3
       unzipper: 0.12.5
     transitivePeerDependencies:
