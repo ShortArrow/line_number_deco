@@ -21,7 +21,9 @@ overrides:
   glob: ^14.0.6
   # vscode-extension-tester 8.27, the last release for VS Code 1.135, asks for
   # tar ^7.5.22; all but one of tar 7.5.22's advisories are fixed only in 8.
-  tar: ^8.0.2
+  # Below 8.1.9, tar 8 can write a link that points outside the folder it
+  # unpacks into and can hand back memory beside a small entry.
+  tar: ^8.1.9
   # vscode-extension-tester 8.27 asks for vsce ^3.9.2, which reads a README
   # through cheerio and so through domutils 3.2.2; the fixes for domutils are
   # only in 4.1.0, which cheerio 1.2.0 does not accept. vsce 4 has no cheerio.
