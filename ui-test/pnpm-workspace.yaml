@@ -17,7 +17,7 @@ overrides:
   brace-expansion@^5: ^5.0.12
   fast-uri: ^3.1.9
   cross-spawn: ^7.1.1
-  minimatch: ^11.0.7
+  minimatch: ^11.0.25
   glob: ^14.0.6
   # vscode-extension-tester 8.27, the last release for VS Code 1.135, asks for
   # tar ^7.5.22; all but one of tar 7.5.22's advisories are fixed only in 8.
