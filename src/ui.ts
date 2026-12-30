@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { getConfig, nameOfExtension, Setting, settingDefaults } from "./config";
+import { colorTyped, notAColorMessage } from "./cssColor";
 
 /** Where a command writes: the user's settings or the open workspace's. */
 export type Scope = "user" | "workspace";
@@ -78,7 +79,11 @@ function colorGivenBy(key: ColorSetting, scope: Scope): string {
  * value is saved.
  * Dismissing it, entering nothing, or entering the color the scope already
  * gives neither writes nor announces anything; a written color is announced
- * once it has landed.
+ * once it has landed. Spaces around the answer are not part of it.
+ *
+ * Text that is no color for the setting is not written: the box refuses it
+ * while it is typed, and an answer that reaches here all the same is told to
+ * the reader as not a color.
  *
  * @param key the color setting to write
  * @param subject what the color paints, as the prompt names it
@@ -92,14 +97,28 @@ export async function promptForColor(
   io: PromptIo = vsCodeIo
 ) {
   const preValue = getConfig(key) || settingDefaults[key];
+  const forRainbowCenter = key === "centerColorOfRainbow";
+  const isNothing = (answer: string) => answer.trim() === "";
   const options: vscode.InputBoxOptions = {
     prompt: `Please input color code at ${subject}`,
     placeHolder: preValue,
+    validateInput: (answer) =>
+      isNothing(answer) || colorTyped(answer, forRainbowCenter) !== undefined
+        ? undefined
+        : notAColorMessage(answer, forRainbowCenter),
   };
-  const result = await io.ask(options);
-  if (!result || result === colorGivenBy(key, scope)) {
+  const answer = await io.ask(options);
+  if (!answer || isNothing(answer)) {
     return;
   }
-  await updateSetting(key, result, scope);
-  io.tell(`Color is updated by, ${result}!`);
+  const color = colorTyped(answer, forRainbowCenter);
+  if (color === undefined) {
+    io.tell(notAColorMessage(answer, forRainbowCenter));
+    return;
+  }
+  if (color === colorGivenBy(key, scope)) {
+    return;
+  }
+  await updateSetting(key, color, scope);
+  io.tell(`Color is updated by, ${color}!`);
 }

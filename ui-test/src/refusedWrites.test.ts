@@ -124,6 +124,25 @@ describe("commands that cannot write their setting", function () {
     assert.ok(!settingsText().includes("#123456"), "the color was written to the user settings instead");
   });
 
+  it("U37 refuses text that is no color in the box of a color command, says what the box takes, and saves nothing", async function () {
+    await new Workbench().executeCommand("LineNumberDeco: Update color of error lines for user");
+    const box = await InputBox.create();
+    await box.setText("banana");
+    await driver().wait(async () => await box.hasError(), dialogTimeoutMs, "the box showed no error for text that is no color");
+    const message = await box.getMessage();
+    await box.confirm();
+    await driver().sleep(quietMs);
+    const stillOpen = await box.isDisplayed().catch(() => false);
+    const notifications = (await shown()).notifications;
+    if (stillOpen) {
+      await box.cancel();
+    }
+    assert.ok(message.includes('"banana" is not a color'), `the box did not say the text is not a color, but: ${message}`);
+    assert.strictEqual(stillOpen, true, "the box took text that is no color");
+    assert.deepStrictEqual(notifications, [], "text that is no color was announced");
+    assert.ok(!settingsText().includes("banana"), "text that is no color was saved");
+  });
+
   describe("while the user settings file has a syntax error", function () {
     beforeEach(async function () {
       fs.writeFileSync(userSettingsPath(), original.replace(/\}\s*$/, ', "LineNumberDeco.unfinished": }'));
