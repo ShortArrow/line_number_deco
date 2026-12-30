@@ -95,7 +95,7 @@ describe('Test a user color prompt while the workspace holds a color', () => {
     assert.strictEqual(box.asked[0].placeHolder, '#00bb00');
   });
 
-  it('Given the workspace holds an empty color over a color of the user settings, When the box of a workspace prompt opens, Then it shows no color, as the theme color is in force in the workspace', async () => {
+  it('Given the workspace holds an empty color and the user settings hold a color, When the box of a workspace prompt opens, Then it shows no color because the theme color is in force in the workspace', async () => {
     await save('', vscode.ConfigurationTarget.Workspace);
     await save('#00bb00', vscode.ConfigurationTarget.Global);
     const box = answering(undefined);
