@@ -75,8 +75,9 @@ function colorGivenBy(key: ColorSetting, scope: Scope): string {
 /**
  * Ask for a color code and write it to a scope.
  *
- * The box shows the value in force, or the default when nothing or an empty
- * value is saved.
+ * The box shows the color the scope gives: for the workspace the value in
+ * force there, for the user what the user settings hold, or the default when
+ * nothing or an empty value is saved.
  * Dismissing it, entering nothing, or entering the color the scope already
  * gives neither writes nor announces anything; a written color is announced
  * once it has landed. Spaces around the answer are not part of it.
@@ -96,12 +97,12 @@ export async function promptForColor(
   scope: Scope,
   io: PromptIo = vsCodeIo
 ) {
-  const preValue = getConfig(key) || settingDefaults[key];
+  const given = colorGivenBy(key, scope);
   const forRainbowCenter = key === "centerColorOfRainbow";
   const isNothing = (answer: string) => answer.trim() === "";
   const options: vscode.InputBoxOptions = {
     prompt: `Please input color code at ${subject}`,
-    placeHolder: preValue,
+    placeHolder: given,
     validateInput: (answer) =>
       isNothing(answer) || colorTyped(answer, forRainbowCenter) !== undefined
         ? undefined
@@ -116,7 +117,7 @@ export async function promptForColor(
     io.tell(notAColorMessage(answer, forRainbowCenter));
     return;
   }
-  if (color === colorGivenBy(key, scope)) {
+  if (color === given) {
     return;
   }
   await updateSetting(key, color, scope);

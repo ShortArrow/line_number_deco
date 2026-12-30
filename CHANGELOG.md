@@ -131,6 +131,7 @@ All notable changes to the "ShortArrow.line-number-deco" extension will be docum
 
 ## Unreleased
 
+- The box of a "for user" color command shows the color saved in the user settings, or none when they hold none; while the workspace held a color of its own, the box used to show the workspace's color, which that command does not change
 - The `Update color of …` commands save only a color: text such as `banana` or `#12` is refused in the box with a message saying what is taken, where it used to be saved and announced as an updated color. Every css color is taken, such as a hex color, a color name, a system color, `var(--name)` or a color function with the arguments it takes (`rgb(banana)` is refused); for the rainbow center `#rrggbb` or `#rrggbbaa` only, and spaces typed around a color are dropped
 - The marks above and below the "12" in the activity-bar icon are three dots that shrink away from it, in place of a small 1 and two dots
 - Dependency advisories cleared: minimatch, cross-spawn and css-what, inside the build and test tools, and glob, tar and http-cache-semantics, inside the settings-panel test harness, move past their patched versions
