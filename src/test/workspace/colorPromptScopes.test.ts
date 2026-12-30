@@ -65,11 +65,33 @@ describe('Test a user color prompt while the workspace holds a color', () => {
     assert.deepStrictEqual(box.told, []);
   });
 
-  it('Today the box of a user color prompt shows the color of the workspace, not the one saved for the user', async () => {
+  it('Given the workspace and the user settings hold different colors, When the box of a user prompt opens, Then it shows the color saved for the user', async () => {
     await save('#aa0000', vscode.ConfigurationTarget.Workspace);
     await save('#00bb00', vscode.ConfigurationTarget.Global);
     const box = answering(undefined);
     await promptForColor(setting, 'error lines', 'user', box.io);
+    assert.strictEqual(box.asked[0].placeHolder, '#00bb00');
+  });
+
+  it('Given only the workspace holds a color, When the box of a user prompt opens, Then it shows no color, as the user settings hold none', async () => {
+    await save('#aa0000', vscode.ConfigurationTarget.Workspace);
+    const box = answering(undefined);
+    await promptForColor(setting, 'error lines', 'user', box.io);
+    assert.strictEqual(box.asked[0].placeHolder, '');
+  });
+
+  it('Given the workspace and the user settings hold different colors, When the box of a workspace prompt opens, Then it shows the color of the workspace', async () => {
+    await save('#aa0000', vscode.ConfigurationTarget.Workspace);
+    await save('#00bb00', vscode.ConfigurationTarget.Global);
+    const box = answering(undefined);
+    await promptForColor(setting, 'error lines', 'workspace', box.io);
     assert.strictEqual(box.asked[0].placeHolder, '#aa0000');
+  });
+
+  it('Given only the user settings hold a color, When the box of a workspace prompt opens, Then it shows that color, which is the one in force in the workspace', async () => {
+    await save('#00bb00', vscode.ConfigurationTarget.Global);
+    const box = answering(undefined);
+    await promptForColor(setting, 'error lines', 'workspace', box.io);
+    assert.strictEqual(box.asked[0].placeHolder, '#00bb00');
   });
 });

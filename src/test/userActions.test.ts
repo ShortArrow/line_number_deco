@@ -370,8 +370,8 @@ describe('Test the table of user actions against the code', () => {
   });
 
   it('Must fail when the summary names a row that is marked same', () => {
-    assert.deepStrictEqual(problemsAfter('| Differs: the box shows `#aa0000` |', '| Same |'), [
-      'C7: the summary names a row that is not marked differs or not checked',
+    assert.deepStrictEqual(problemsAfter('| Differs: the color staged before the edit is saved |', '| Same |'), [
+      'K5: the summary names a row that is not marked differs or not checked',
     ]);
   });
 
