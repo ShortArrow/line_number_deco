@@ -29,6 +29,14 @@ async function openEditor(lines: number): Promise<vscode.TextEditor> {
 async function lastPaintAfter(document: vscode.TextDocument, trigger: () => Thenable<unknown> | void): Promise<Paint> {
   await sleep(SETTLE_MS);
   paints = [];
+  const seen: string[] = [];
+  const before = { visible: vscode.window.visibleTextEditors.map((e) => e.document.uri.toString()), tabs: vscode.window.tabGroups.all.map((g) => g.tabs.map((t) => t.label)) };
+  const probes = [
+    vscode.window.onDidChangeVisibleTextEditors((editors) => seen.push('visible:' + editors.map((e) => e.document.uri.toString()).join(','))),
+    vscode.window.onDidChangeActiveTextEditor((editor) => seen.push('active:' + editor?.document.uri.toString())),
+    vscode.window.onDidChangeTextEditorSelection((e) => seen.push('selection:' + e.textEditor.document.uri.toString())),
+    vscode.window.onDidChangeTextEditorVisibleRanges((e) => seen.push('ranges:' + e.textEditor.document.uri.toString())),
+  ];
   await trigger();
   const own = () => paints.filter((paint) => paint.editor.document === document);
   const deadline = Date.now() + WAIT_MS;
@@ -36,11 +44,14 @@ async function lastPaintAfter(document: vscode.TextDocument, trigger: () => Then
     await sleep(50);
   }
   await sleep(SETTLE_MS);
+  probes.forEach((probe) => probe.dispose());
   assert.ok(own().length > 0, 'the editor was not redrawn; ' + JSON.stringify({
     paints: paints.map((paint) => paint.editor.document.uri.toString()),
     visible: vscode.window.visibleTextEditors.map((editor) => editor.document.uri.toString()),
     active: vscode.window.activeTextEditor?.document.uri.toString(),
     wanted: document.uri.toString(),
+    seen,
+    before,
     tabs: vscode.window.tabGroups.all.map((group) => group.tabs.map((tab) => tab.label + (tab.isActive ? '*' : ''))),
     config: vscode.workspace.getConfiguration('line-number-deco').inspect('enableRelativeLine'),
   }));
