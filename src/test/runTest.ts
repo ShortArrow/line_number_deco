@@ -62,7 +62,13 @@ async function main() {
 		const extensionTestsPath = path.resolve(__dirname, './suite/index');
 
 		// Download VS Code, unzip it and run the integration test
-		await runTests({ extensionDevelopmentPath, extensionTestsPath });
+		let firstFailed = false;
+		try {
+			await runTests({ extensionDevelopmentPath, extensionTestsPath });
+		} catch (err) {
+			firstFailed = true;
+			console.error('First window failed', err);
+		}
 
 		// A second window with a folder open, for the tests that write to
 		// Workspace settings: the first window opens none, and a write to the
@@ -89,6 +95,9 @@ async function main() {
 		const untrusted = fs.mkdtempSync(path.join(os.tmpdir(), 'line-number-deco-untrusted-'));
 		fs.writeFileSync(path.join(untrusted, 'lines.txt'), 'a\nb\nc');
 		await runTestsInRestrictedMode(extensionDevelopmentPath, path.resolve(__dirname, './suite/restrictedIndex'), untrusted);
+		if (firstFailed) {
+			throw new Error('the first window failed');
+		}
 	} catch (err) {
 		console.error('Failed to run tests', err);
 		process.exit(1);

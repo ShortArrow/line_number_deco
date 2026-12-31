@@ -42,7 +42,10 @@ export async function updateSetting<K extends Setting>(
   value: (typeof settingDefaults)[K],
   scope: Scope
 ) {
-  await writeSetting(key, value, scope);
+  await writeSetting(key, value, scope).then(undefined, async (refusal: unknown) => {
+    await writeSetting(key, value, "user");
+    throw refusal;
+  });
 }
 
 /** How a color prompt talks to the reader: VS Code's input box and notifications, or a test's stand-ins. */
