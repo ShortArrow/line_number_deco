@@ -1,0 +1,37 @@
+name: Installed versions
+
+# Scratch only, not for main: installs from the lockfiles as they are and
+# prints which releases of the named packages were put in place.
+
+on:
+  push:
+    branches: ['scratch/installed-versions-*']
+
+permissions:
+  contents: read
+
+jobs:
+  installed:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
+        working-directory: ui-test
+      - name: Root
+        shell: bash
+        run: ls node_modules/.pnpm | grep -E '^(ws|js-yaml|glob|path-scurry|minimatch)@'
+      - name: UI test
+        shell: bash
+        working-directory: ui-test
+        run: ls node_modules/.pnpm | grep -E '^(ws|js-yaml|glob|path-scurry|minimatch)@'
