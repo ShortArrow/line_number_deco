@@ -255,6 +255,33 @@ describe("settings panel today", function () {
     await waitForSaved("rainbowMinimumContrast", "4.5");
   });
 
+  it("X7 switch, the user holds off itself", async function () {
+    const key = "enableMultiplesOfFive";
+    await editSettingsFile({ [key]: false });
+    await flip(key);
+    await flip(key);
+    await driver().sleep(settleMs);
+    assert.strictEqual(await switchIsOn(key), false);
+    assert.strictEqual(await rowIsPending(key), true, "X7 the row is not marked");
+    await clickInView(await element(`button[data-apply-toggle="${key}"]`));
+    await driver().wait(async () => !(await rowIsPending(key)), settleMs, "X7 the row is still marked after Apply");
+    assert.strictEqual(saved(key), false);
+    await editSettingsFile({ [key]: undefined });
+  });
+
+  it("X8 select, the user holds the option itself", async function () {
+    const key = `${section}.rainbowMinimumContrast`;
+    await editSettingsFile({ rainbowMinimumContrast: "7" });
+    assert.strictEqual(await markedOption(key), "7");
+    await clickInView(await element(`[data-select-for="${key}"][data-value="7"]`));
+    await driver().sleep(settleMs);
+    assert.strictEqual(await rowIsPending(key), true, "X8 the row is not marked");
+    await clickInView(await element(`button[data-apply="${key}"]`));
+    await driver().wait(async () => !(await rowIsPending(key)), settleMs, "X8 the row is still marked after Apply");
+    assert.strictEqual(saved("rainbowMinimumContrast"), "7");
+    await editSettingsFile({ rainbowMinimumContrast: undefined });
+  });
+
   it("U14 today Apply all saves the picked color of a row whose field was then edited to text that is no color", async function () {
     const key = "foregroundColorOfSequentialDigits";
     written.add(key);
