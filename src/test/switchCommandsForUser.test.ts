@@ -1,91 +1,66 @@
 import * as assert from 'assert';
-import * as fs from 'fs';
-import * as path from 'path';
+import { afterEach, describe, it } from 'mocha';
 import * as vscode from 'vscode';
-import { describeFeature, given, StepDefinition, then, when } from './features/steps';
+import { nameOfExtension } from '../config';
 
-/** The compiled tests run from `out/test`; the feature files stay beside their sources. */
-const featureFile = path.resolve(__dirname, '../../src/test/features/switchCommandsForUser.feature');
+const rainbow = 'enableRainbow';
 
-interface World {
-  /** The settings a scenario wrote, to be cleared when it ends. */
-  written: Set<string>;
-  /** How the command of the When step ended: undefined while none has run, else the refusal's words or null. */
-  refusal?: string | null;
-  /** Whether a Then step looked at how the command ended. */
-  refusalRead: boolean;
+function userValueOf(setting: string): unknown {
+  return vscode.workspace.getConfiguration(nameOfExtension).inspect(setting)?.globalValue;
 }
 
-const manifest: { contributes: { commands: { command: string; title: string }[] } } = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')
-);
-
-function commandTitled(title: string): string {
-  const found = manifest.contributes.commands.filter((command) => command.title === title);
-  assert.strictEqual(found.length, 1, `package.json has ${found.length} commands titled "${title}"`);
-  return found[0].command;
+/** Makes the user settings hold a value for a setting, or nothing when the value is undefined. */
+async function holdForUser(setting: string, value: boolean | undefined): Promise<void> {
+  await vscode.workspace.getConfiguration(nameOfExtension).update(setting, value, vscode.ConfigurationTarget.Global);
 }
 
-/** A setting named in full, such as `LineNumberDeco.enableRainbow`, as its section and its key. */
-function settingOf(fullKey: string) {
-  const dot = fullKey.indexOf('.');
-  assert.ok(dot > 0, `"${fullKey}" does not name a setting with its section`);
-  return { section: vscode.workspace.getConfiguration(fullKey.slice(0, dot)), key: fullKey.slice(dot + 1) };
+/** Runs a command as the command palette does, and gives the words of its refusal, or null when it finished. */
+function refusalOf(command: string): Promise<string | null> {
+  return Promise.resolve(vscode.commands.executeCommand(`line-number-deco.${command}`)).then(
+    () => null,
+    (error: unknown) => (error instanceof Error ? error.message : String(error))
+  );
 }
 
-const held = (word: string) => (word === 'nothing' ? undefined : word === 'true');
-
-function endOf(world: World): string | null {
-  assert.notStrictEqual(world.refusal, undefined, 'no command has run in this scenario');
-  world.refusalRead = true;
-  return world.refusal as string | null;
+function noFolderIsOpen(): void {
+  assert.strictEqual(vscode.workspace.workspaceFolders, undefined, 'this window has a folder open');
 }
 
-const VALUE = '(true|false|nothing)';
-const SETTING = '"([^"]+)"';
+// The titles are rows SW2, SW3 and SW4 of docs/user-actions.md worded as
+// scenarios; each test does what its title says, step by step.
+describe('Test the switch commands for the user as scenarios', () => {
+  afterEach(() => holdForUser(rainbow, undefined));
 
-const definitions: StepDefinition<World>[] = [
-  given(/no folder is open/, () => {
-    assert.strictEqual(vscode.workspace.workspaceFolders, undefined, 'this window has a folder open');
-  }),
-  given(new RegExp(`the user settings hold ${VALUE} for ${SETTING}`), async (world, value, fullKey) => {
-    const { section, key } = settingOf(fullKey);
-    world.written.add(fullKey);
-    await section.update(key, held(value), vscode.ConfigurationTarget.Global);
-  }),
-  when(/I run "([^"]+)"/, async (world, title) => {
-    const command = commandTitled(title);
-    world.refusal = await Promise.resolve(vscode.commands.executeCommand(command)).then(
-      () => null,
-      (error: unknown) => (error instanceof Error ? error.message : String(error))
-    );
-  }),
-  then(new RegExp(`the user settings hold ${VALUE} for ${SETTING}`), (_world, value, fullKey) => {
-    const { section, key } = settingOf(fullKey);
-    assert.strictEqual(section.inspect(key)?.globalValue, held(value), `the user settings do not hold ${value} for ${fullKey}`);
-  }),
-  then(/the command finishes without error/, (world) => {
-    assert.strictEqual(endOf(world), null, 'the command was refused');
-  }),
-  then(/the command is refused/, (world) => {
-    assert.notStrictEqual(endOf(world), null, 'the command finished without being refused');
-  }),
-  then(/the refusal says the workspace settings cannot be written because no folder is open/, (world) => {
-    assert.match(endOf(world) ?? '', /^Unable to write to Workspace Settings because no workspace is opened\b/);
-  }),
-];
+  it('SW2 Enable rainbow for the user: Given no folder is open, And the user settings hold false for "LineNumberDeco.enableRainbow", When I run "LineNumberDeco: Enable rainbow for user", Then the user settings hold true for "LineNumberDeco.enableRainbow"', async () => {
+    noFolderIsOpen();
+    await holdForUser(rainbow, false);
+    const refusal = await refusalOf('enableRainbowForUser');
+    assert.strictEqual(refusal, null, 'the command was refused');
+    assert.strictEqual(userValueOf(rainbow), true, 'the user settings do not hold true');
+  });
 
-describeFeature<World>(featureFile, definitions, {
-  begin: () => ({ written: new Set(), refusalRead: false }),
-  conclude: (world) => {
-    if (typeof world.refusal === 'string' && !world.refusalRead) {
-      assert.fail(`the command was refused and no step of the scenario expected it: ${world.refusal}`);
-    }
-  },
-  end: async (world) => {
-    for (const fullKey of world.written) {
-      const { section, key } = settingOf(fullKey);
-      await section.update(key, undefined, vscode.ConfigurationTarget.Global);
-    }
-  },
+  it('SW2 Disable rainbow for the user: Given no folder is open, And the user settings hold true for "LineNumberDeco.enableRainbow", When I run "LineNumberDeco: Disable rainbow for user", Then the user settings hold false for "LineNumberDeco.enableRainbow"', async () => {
+    noFolderIsOpen();
+    await holdForUser(rainbow, true);
+    const refusal = await refusalOf('disableRainbowForUser');
+    assert.strictEqual(refusal, null, 'the command was refused');
+    assert.strictEqual(userValueOf(rainbow), false, 'the user settings do not hold false');
+  });
+
+  it('SW4 Enable rainbow again when it is already on: Given no folder is open, And the user settings hold true for "LineNumberDeco.enableRainbow", When I run "LineNumberDeco: Enable rainbow for user", Then the command finishes without error, And the user settings hold true for "LineNumberDeco.enableRainbow"', async () => {
+    noFolderIsOpen();
+    await holdForUser(rainbow, true);
+    const refusal = await refusalOf('enableRainbowForUser');
+    assert.strictEqual(refusal, null, 'the command was refused');
+    assert.strictEqual(userValueOf(rainbow), true, 'the user settings no longer hold true');
+  });
+
+  it('SW3 Refuse to enable rainbow for the workspace when no folder is open: Given no folder is open, And the user settings hold nothing for "LineNumberDeco.enableRainbow", When I run "LineNumberDeco: Enable rainbow for workspace", Then the command is refused, And the refusal says the workspace settings cannot be written because no folder is open, And the user settings hold nothing for "LineNumberDeco.enableRainbow"', async () => {
+    noFolderIsOpen();
+    await holdForUser(rainbow, undefined);
+    const refusal = await refusalOf('enableRainbow');
+    assert.notStrictEqual(refusal, null, 'the command finished without being refused');
+    assert.match(refusal ?? '', /^Unable to write to Workspace Settings because no workspace is opened\b/, 'the refusal does not say the workspace cannot be written');
+    assert.strictEqual(userValueOf(rainbow), undefined, 'the switch was written to the user settings instead');
+  });
 });
