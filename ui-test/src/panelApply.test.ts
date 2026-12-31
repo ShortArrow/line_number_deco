@@ -73,13 +73,30 @@ describe("settings panel apply", function () {
   /** Type a color into a row's hex field, as a reader would, and wait for the row to show it staged. */
   async function stageByTyping(key: string, hex: string) {
     const field = await hexField(key);
-    await field.clear();
-    await field.sendKeys(hex);
-    await driver().wait(
-      async () => await rowIsPending(key),
-      settleMs,
-      `typing ${hex} into ${key} did not stage it`
+    const snap = async (label: string) =>
+      label + "=" + (await driver().executeScript<string>(
+        "var f = document.querySelector('[data-hex-for=\"' + arguments[0] + '\"]');" +
+          "return JSON.stringify({ value: f.value, shown: f.dataset.shown, cls: f.className, active: document.activeElement === f," +
+          " activeTag: document.activeElement && document.activeElement.tagName, focus: document.hasFocus(), body: document.body.className," +
+          " renders: window.__renders, t: Date.now() });",
+        key
+      ));
+    await driver().executeScript(
+      "if (window.__renders === undefined) { window.__renders = 0;" +
+        " new MutationObserver(function () { window.__renders++; }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });" +
+        " window.addEventListener('message', function () { window.__renders += 100; }); }"
     );
+    const trail = [await snap("before")];
+    await field.clear();
+    trail.push(await snap("cleared"));
+    await field.sendKeys(hex);
+    trail.push(await snap("typed"));
+    try {
+      await driver().wait(async () => await rowIsPending(key), settleMs);
+    } catch {
+      trail.push(await snap("late"));
+      throw new Error(`typing ${hex} into ${key} did not stage it; ` + trail.join(" | "));
+    }
   }
 
   async function rowIsPending(key: string): Promise<boolean> {
