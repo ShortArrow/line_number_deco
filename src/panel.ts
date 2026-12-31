@@ -316,7 +316,9 @@ async function saveStaged(
   const outcomes = await Promise.all(
     writes.map(async ({ key, value }) => {
       try {
-        await deps.save(key, value, scope);
+        if (!(typeof value === "boolean" && vscode.workspace.getConfiguration("LineNumberDeco").get(key) === value)) {
+          await deps.save(key, value, scope);
+        }
         clearPreviewIfStaged(key, value);
         return undefined;
       } catch (error) {
