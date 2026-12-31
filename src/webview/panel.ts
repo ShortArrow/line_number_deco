@@ -274,6 +274,13 @@ document.querySelectorAll("[data-select-for]").forEach((element) => {
   segment.addEventListener("click", () => {
     const key = segment.dataset.selectFor as string;
     const value = segment.dataset.value;
+    const entry = (state.selects || []).find((select) => select.key === key);
+    if (entry && shownForScope(key, entry.values, {}).value === value) {
+      const seq = post({ type: "resetRow", key: key });
+      edits = { ...edits, [key]: { value: undefined, seq: seq } };
+      renderState();
+      return;
+    }
     markSelected(key, value);
     markPending(key, true);
     // Staged only. The extension repaints a select it draws itself; the
