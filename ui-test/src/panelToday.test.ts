@@ -242,7 +242,7 @@ describe("settings panel today", function () {
     await driver().wait(async () => !(await rowIsPending(key)), settleMs, "the row is still marked after its Apply was saved");
   });
 
-  it("U13 today a click on the option already in force marks the row, and its Apply writes that option", async function () {
+  it("U13 with nothing saved, clicking the default rainbow minimum contrast of 4.5 marks the row, and its Apply writes 4.5 into the user settings", async function () {
     const key = `${section}.rainbowMinimumContrast`;
     written.add("rainbowMinimumContrast");
     assert.strictEqual(saved("rainbowMinimumContrast"), undefined, "the option was already saved before the test");
@@ -298,6 +298,54 @@ describe("settings panel today", function () {
     await waitForSaved(key, false);
     assert.strictEqual(saved(key), false, "Apply all did not write the off that was saved nowhere");
     await driver().wait(async () => !(await rowIsPending(key)), saveTimeoutMs, "the row is still marked after the save");
+  });
+
+  it("U44 clicking the rainbow minimum contrast of 7 already saved for User marks the row until Apply clears the mark and leaves the saved value at 7", async function () {
+    const key = `${section}.rainbowMinimumContrast`;
+    await editSettingsFile({ rainbowMinimumContrast: "7" });
+    assert.strictEqual(await markedOption(key), "7");
+    await clickInView(await element(`[data-select-for="${key}"][data-value="7"]`));
+    await driver().sleep(settleMs);
+    assert.strictEqual(await rowIsPending(key), true, "the row is not marked after a click on the saved option");
+    await clickInView(await element(`button[data-apply="${key}"]`));
+    await driver().wait(async () => !(await rowIsPending(key)), saveTimeoutMs, "the row is still marked after the Apply of the saved option");
+    assert.strictEqual(saved("rainbowMinimumContrast"), "7");
+  });
+
+  it("U45 with nothing saved, clicking the default rainbow minimum contrast of 4.5 marks the row, and Apply all writes 4.5 into the user settings", async function () {
+    const key = `${section}.rainbowMinimumContrast`;
+    await editSettingsFile({ rainbowMinimumContrast: undefined });
+    assert.strictEqual(await markedOption(key), "4.5");
+    await clickInView(await element(`[data-select-for="${key}"][data-value="4.5"]`));
+    await driver().sleep(settleMs);
+    assert.strictEqual(await rowIsPending(key), true, "the row is not marked before Apply all");
+    await clickInView(await element("button[data-apply-all]"));
+    await waitForSaved("rainbowMinimumContrast", "4.5");
+    assert.strictEqual(saved("rainbowMinimumContrast"), "4.5", "Apply all did not write the option that was saved nowhere");
+    await driver().wait(async () => !(await rowIsPending(key)), saveTimeoutMs, "the row is still marked after Apply all");
+  });
+
+  it("U49 with nothing saved, clicking the default on option for Built-in line numbers marks the row, and its Apply writes on into the user settings", async function () {
+    const key = "editor.lineNumbers";
+    const settings = savedSettings();
+    delete settings[key];
+    fs.writeFileSync(userSettingsPath(), JSON.stringify(settings, null, 2));
+    await editSettingsFile({});
+    assert.strictEqual(await markedOption(key), "on");
+    await clickInView(await element(`[data-select-for="${key}"][data-value="on"]`));
+    await driver().sleep(settleMs);
+    assert.strictEqual(await rowIsPending(key), true, "the row of the built-in numbers is not marked after a click on the default option");
+    await clickInView(await element(`button[data-apply="${key}"]`));
+    await driver().wait(
+      async () => savedSettings()[key] === "on",
+      saveTimeoutMs,
+      "Apply did not write the default option of the built-in numbers"
+    );
+    await driver().wait(async () => !(await rowIsPending(key)), saveTimeoutMs, "the row of the built-in numbers is still marked after its Apply");
+    const after = savedSettings();
+    delete after[key];
+    fs.writeFileSync(userSettingsPath(), JSON.stringify(after, null, 2));
+    await editSettingsFile({});
   });
 
   it("U14 today Apply all saves the picked color of a row whose field was then edited to text that is no color", async function () {
