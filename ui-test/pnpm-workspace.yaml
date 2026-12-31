@@ -17,7 +17,7 @@ overrides:
   fast-uri: ^3.1.9
   cross-spawn: ^7.1.1
   minimatch: ^11.0.25
-  glob: ^14.0.6
+  glob: ^14.0.9
   # vscode-extension-tester 8.27, the last release for VS Code 1.135, asks for
   # tar ^7.5.22; all but one of tar 7.5.22's advisories are fixed only in 8.
   # Below 8.1.9, tar 8 can write a link that points outside the folder it
