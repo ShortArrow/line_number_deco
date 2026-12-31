@@ -25,11 +25,8 @@ async function openEditor(lines: number): Promise<vscode.TextEditor> {
   return vscode.window.showTextDocument(document);
 }
 
-/** The last drawing of a document once it has been drawn after the trigger and the drawing has settled. */
-async function lastPaintAfter(document: vscode.TextDocument, trigger: () => Thenable<unknown> | void): Promise<Paint> {
-  await sleep(SETTLE_MS);
-  paints = [];
-  await trigger();
+/** The last drawing of a document among the recorded ones, once one has come and the drawing has settled. */
+async function settledPaintOf(document: vscode.TextDocument): Promise<Paint> {
   const own = () => paints.filter((paint) => paint.editor.document === document);
   const deadline = Date.now() + WAIT_MS;
   while (Date.now() < deadline && own().length === 0) {
@@ -38,6 +35,29 @@ async function lastPaintAfter(document: vscode.TextDocument, trigger: () => Then
   await sleep(SETTLE_MS);
   assert.ok(own().length > 0, 'the editor was not redrawn');
   return own()[own().length - 1];
+}
+
+/** The last drawing of a document once it has been drawn after the trigger and the drawing has settled. */
+async function lastPaintAfter(document: vscode.TextDocument, trigger: () => Thenable<unknown> | void): Promise<Paint> {
+  await sleep(SETTLE_MS);
+  paints = [];
+  await trigger();
+  return settledPaintOf(document);
+}
+
+/**
+ * The settled drawing of a file that did not exist before.
+ *
+ * Drawings count from before the file is created: VS Code may put an unsaved
+ * file on screen by itself, ahead of the request to show it, and the request
+ * then changes nothing and brings no further drawing.
+ */
+async function paintOfNewFile(content: string): Promise<Paint> {
+  await sleep(SETTLE_MS);
+  paints = [];
+  const document = await vscode.workspace.openTextDocument({ content });
+  await vscode.window.showTextDocument(document);
+  return settledPaintOf(document);
 }
 
 const widthsOf = (paint: Paint) => [...new Set(paint.decorations.map((d) => d.renderOptions?.before?.width))];
@@ -54,8 +74,7 @@ describe('Test cases of the table of user actions', () => {
   });
 
   it('Must draw a file in the two theme colors of line numbers while no setting is written', async () => {
-    const document = await vscode.workspace.openTextDocument({ content: 'a\nb\nc' });
-    const paint = await lastPaintAfter(document, () => vscode.window.showTextDocument(document));
+    const paint = await paintOfNewFile('a\nb\nc');
     const colors = paint.decorations.map((d) => (d.renderOptions?.before?.color as vscode.ThemeColor).id);
     assert.deepStrictEqual(colors, ['LineNumberDeco.activeForeground', 'LineNumberDeco.foreground', 'LineNumberDeco.foreground']);
   });
