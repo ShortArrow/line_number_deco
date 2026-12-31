@@ -78,19 +78,12 @@ describe("settings panel apply", function () {
         "var f = document.querySelector('[data-hex-for=\"' + arguments[0] + '\"]');" +
           "return JSON.stringify({ value: f.value, shown: f.dataset.shown, cls: f.className, active: document.activeElement === f," +
           " activeTag: document.activeElement && document.activeElement.tagName, focus: document.hasFocus(), body: document.body.className," +
-          " renders: window.__renders, t: Date.now() });",
+          " t: Date.now() });",
         key
       ));
-    await driver().executeScript(
-      "if (window.__renders === undefined) { window.__renders = 0;" +
-        " new MutationObserver(function () { window.__renders++; }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });" +
-        " window.addEventListener('message', function () { window.__renders += 100; }); }"
-    );
-    const trail = [await snap("before")];
+    const trail: string[] = [];
     await field.clear();
-    trail.push(await snap("cleared"));
     await field.sendKeys(hex);
-    trail.push(await snap("typed"));
     try {
       await driver().wait(async () => await rowIsPending(key), settleMs);
     } catch {
