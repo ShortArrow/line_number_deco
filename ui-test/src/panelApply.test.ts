@@ -140,7 +140,7 @@ describe("settings panel apply", function () {
     assert.strictEqual(markup.title, "Open a folder to edit Workspace settings");
   });
 
-  for (const delayMs of [0, 50, 150, 300, 600, 1000]) {
+  for (const delayMs of Array.from({ length: 31 }, (_, i) => i * 30)) {
     it(`PROBE typing ${delayMs} ms after a theme change is written`, async function () {
       const file = userSettingsPath();
       const before = savedSettings();
@@ -150,7 +150,7 @@ describe("settings panel apply", function () {
       try {
         await stageByTyping("centerColorOfRainbow", "#a1a1a1");
       } finally {
-        await driver().sleep(3000);
+        await driver().sleep(1500);
         await resetRow("centerColorOfRainbow").catch(() => undefined);
       }
     });
