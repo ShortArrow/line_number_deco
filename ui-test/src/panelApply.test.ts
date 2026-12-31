@@ -140,6 +140,22 @@ describe("settings panel apply", function () {
     assert.strictEqual(markup.title, "Open a folder to edit Workspace settings");
   });
 
+  for (const delayMs of [0, 50, 150, 300, 600, 1000]) {
+    it(`PROBE typing ${delayMs} ms after a theme change is written`, async function () {
+      const file = userSettingsPath();
+      const before = savedSettings();
+      const theme = before["workbench.colorTheme"] === "Default Light Modern" ? "Default Dark Modern" : "Default Light Modern";
+      fs.writeFileSync(file, JSON.stringify({ ...before, "workbench.colorTheme": theme }, null, 2));
+      await driver().sleep(delayMs);
+      try {
+        await stageByTyping("centerColorOfRainbow", "#a1a1a1");
+      } finally {
+        await driver().sleep(3000);
+        await resetRow("centerColorOfRainbow").catch(() => undefined);
+      }
+    });
+  }
+
   it("U7 keeps a color staged during Apply all's save, and saves what Apply all covered", async function () {
     await stageByTyping("centerColorOfRainbow", "#a1a1a1");
     await stageByTyping("activeForeground", "#b2b2b2");
