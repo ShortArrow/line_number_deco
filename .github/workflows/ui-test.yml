@@ -105,12 +105,13 @@ jobs:
       # open, so its Workspace rows are clicked in a window of their own.
       - name: Click the panel in a window with a folder
         id: folder
+        if: ${{ !cancelled() }}
         continue-on-error: true
         working-directory: ui-test
         run: mkdir -p panel-folder && $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 "out/folder/*.test.js" --open_resource panel-folder
 
       - name: Click the panel in a window with a folder (retry)
-        if: steps.folder.outcome == 'failure'
+        if: ${{ !cancelled() && steps.folder.outcome == 'failure' }}
         working-directory: ui-test
         run: mkdir -p panel-folder && $DISPLAY_WRAPPER pnpm exec extest run-tests --storage .resources --extensions_dir .test-extensions --code_version 1.135.0 "out/folder/*.test.js" --open_resource panel-folder
 
