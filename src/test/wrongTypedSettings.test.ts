@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import { afterEach, describe, it } from 'mocha';
 import * as vscode from 'vscode';
-import { getConfig, getRainbowMinimumContrast, nameOfExtension, Setting } from '../config';
+import { getConfig, getEnableRainbow, getEnableRelativeLine, getRainbowMinimumContrast, nameOfExtension, Setting } from '../config';
 import { minimumContrastOf } from '../decorations';
 import { onDidPaint, Paint } from '../extension';
 import { buildPanelStateForTest } from '../panel';
@@ -77,9 +77,9 @@ describe('Test settings written with a value of the wrong type', () => {
     assert.deepStrictEqual(received('rows', 'foreground', 'foreground'), { panel: undefined, drawing: 0 }, `VS Code ${vscode.version}`);
   });
 
-  it('Given a switch written as the text "false", When the extension reads it, Then VS Code hands the text through', async () => {
+  it('J5-W0 a switch written as the text "false" reaches the extension as text and the panel leaves it out', async () => {
     await writeAsUser('enableRainbow', 'false');
-    assert.deepStrictEqual(received('toggles', 'enableRainbow', 'enableRainbow'), { panel: 'false', drawing: 'false' }, `VS Code ${vscode.version}`);
+    assert.deepStrictEqual(received('toggles', 'enableRainbow', 'enableRainbow'), { panel: undefined, drawing: 'false' }, `VS Code ${vscode.version}`);
   });
 
   it('Given the minimum contrast written as the number 3, When the extension reads it, Then VS Code hands the number through', async () => {
@@ -92,9 +92,22 @@ describe('Test settings written with a value of the wrong type', () => {
     assert.strictEqual(minimumContrastOf(getRainbowMinimumContrast()), 4.5);
   });
 
-  it('Today relative numbers switched off with the text "false" are still drawn', async () => {
+  it('J5-W1 relative numbers written as the text "false" keep their default, on, in the drawing and in the panel', async () => {
     const paint = await drawnAfter(() => writeAsUser('enableRelativeLine', 'false'));
     assert.strictEqual(paint.decorations.length, 3, 'the text "false" turned the numbers off');
+    assert.strictEqual(getEnableRelativeLine(), true, 'the drawing did not read relative numbers as on, their default');
+    assert.strictEqual(received('toggles', 'enableRelativeLine', 'enableRelativeLine').panel, undefined, 'the panel took the text "false" for a saved state of relative numbers');
+  });
+
+  it('J5-W2 the rainbow written as the text "true" keeps its default, off, in the drawing and in the panel', async () => {
+    await writeAsUser('enableRainbow', 'true');
+    assert.strictEqual(getEnableRainbow(), false, 'the drawing did not read the rainbow as off, its default');
+    assert.strictEqual(received('toggles', 'enableRainbow', 'enableRainbow').panel, undefined, 'the panel took the text "true" for a saved state of the rainbow');
+  });
+
+  it('J5-W3 the rainbow written as the text "false" keeps its default, off', async () => {
+    await writeAsUser('enableRainbow', 'false');
+    assert.strictEqual(getEnableRainbow(), false, 'the text "false" turned the rainbow on');
   });
 
   it('Given a color written as the number 0, When the settings panel is built, Then it is built and the row shows no saved color', async () => {

@@ -413,14 +413,38 @@ describe("settings panel today", function () {
     await waitForSaved("rainbowMinimumContrast", "7");
   });
 
-  it("U18 today a switch saved as the text false is shown off, and a flip of it is not shown as staged", async function () {
+  it("U18 a switch saved as the text false is shown at its default, off, and a flip of it is marked and its Apply writes on over the text", async function () {
     const key = "enableRepeatingDigits";
     await editSettingsFile({ [key]: "false" });
     assert.strictEqual(await switchIsOn(key), false);
     await flip(key);
     assert.strictEqual(await switchIsOn(key), true);
     await editSettingsFile({});
-    assert.strictEqual(await switchIsOn(key), false, "the flipped switch is still shown on");
-    assert.strictEqual(await rowIsPending(key), false, "the row is marked as staged");
+    assert.strictEqual(await switchIsOn(key), true, "the flipped switch went back off at the next state message");
+    assert.strictEqual(await rowIsPending(key), true, "the row is not marked after the flip over the text");
+    await clickInView(await element(`button[data-apply-toggle="${key}"]`));
+    await waitForSaved(key, true);
+    assert.strictEqual(saved(key), true, "Apply did not write on over the text");
+    await driver().wait(async () => !(await rowIsPending(key)), saveTimeoutMs, "the row is still marked after the text was replaced");
+  });
+
+  it("U50 relative numbers saved as the text false are shown at their default, on", async function () {
+    const key = "enableRelativeLine";
+    await editSettingsFile({ [key]: "false" });
+    assert.strictEqual(await switchIsOn(key), true, "the text false is shown as a switch turned off");
+    assert.strictEqual(await rowIsPending(key), false, "the row is marked though nothing was flipped");
+    await editSettingsFile({ [key]: undefined });
+  });
+
+  it("U51 a switch saved as the text true is shown at its default, off, and a flip of it and Apply all write on over the text", async function () {
+    const key = "enableSequentialDigits";
+    await editSettingsFile({ [key]: "true" });
+    assert.strictEqual(await switchIsOn(key), false, "the text true is shown as a switch turned on");
+    await flip(key);
+    await editSettingsFile({});
+    assert.strictEqual(await rowIsPending(key), true, "the row is not marked after the flip over the text true");
+    await clickInView(await element("button[data-apply-all]"));
+    await waitForSaved(key, true);
+    assert.strictEqual(saved(key), true, "Apply all did not write on over the text true");
   });
 });
