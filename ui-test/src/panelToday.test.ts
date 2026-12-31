@@ -269,6 +269,37 @@ describe("settings panel today", function () {
     await editSettingsFile({ [key]: undefined });
   });
 
+  it("U42 with nothing saved, flipping enableRelativeLine off and back on leaves the row marked, and its Apply writes on into the user settings", async function () {
+    const key = "enableRelativeLine";
+    written.add(key);
+    assert.strictEqual(saved(key), undefined, "the switch was already saved before the test");
+    assert.strictEqual(await switchIsOn(key), true);
+    await flip(key);
+    await flip(key);
+    await driver().sleep(settleMs);
+    assert.strictEqual(await switchIsOn(key), true);
+    assert.strictEqual(await rowIsPending(key), true, "the row is not marked after the switch came back on");
+    await clickInView(await element(`button[data-apply-toggle="${key}"]`));
+    await waitForSaved(key, true);
+    assert.strictEqual(saved(key), true, "Apply did not write the on that was saved nowhere");
+    await driver().wait(async () => !(await rowIsPending(key)), saveTimeoutMs, "the row is still marked after the save");
+  });
+
+  it("U43 with nothing saved, flipping a switch on and back off leaves the row marked, and Apply all writes off into the user settings", async function () {
+    const key = "enableDiagnostics";
+    written.add(key);
+    assert.strictEqual(saved(key), undefined, "the switch was already saved before the test");
+    await flip(key);
+    await flip(key);
+    await driver().sleep(settleMs);
+    assert.strictEqual(await switchIsOn(key), false);
+    assert.strictEqual(await rowIsPending(key), true, "the row is not marked before Apply all");
+    await clickInView(await element("button[data-apply-all]"));
+    await waitForSaved(key, false);
+    assert.strictEqual(saved(key), false, "Apply all did not write the off that was saved nowhere");
+    await driver().wait(async () => !(await rowIsPending(key)), saveTimeoutMs, "the row is still marked after the save");
+  });
+
   it("U14 today Apply all saves the picked color of a row whose field was then edited to text that is no color", async function () {
     const key = "foregroundColorOfSequentialDigits";
     written.add(key);

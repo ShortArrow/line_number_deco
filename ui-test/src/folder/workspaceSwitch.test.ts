@@ -145,7 +145,7 @@ describe("settings panel in a window with a folder: a switch flipped there and b
   it("U39 flipping a switch back to the off value saved for Workspace leaves the row marked until Apply clears the mark and leaves the saved value off", async function () {
     writeSettings(workspaceSettingsPath(), { [switchSetting]: false });
     await waitFor("the row never showed the value of the workspace", async () => (await sourceOfRow(switchKey)) === "workspace");
-    assert.strictEqual(await flipThereAndBack(), true, "the row is not marked after the switch came back");
+    assert.strictEqual(await flipThereAndBack(), true, "the row is not marked after the switch came back to the off the workspace holds");
     await applySwitch();
     await waitFor("the row is still marked after its Apply was saved", async () => !(await rowIsPending(switchKey)));
     assert.strictEqual(ofWorkspace(switchSetting), false);
@@ -155,9 +155,9 @@ describe("settings panel in a window with a folder: a switch flipped there and b
   it("U40 after a switch is flipped back to the off value it inherits from User, Apply saves off for Workspace, keeps the user value, and the row names Workspace as its source", async function () {
     writeSettings(userSettingsPath(), { [switchSetting]: false });
     await waitFor("the row never showed the value of the user", async () => (await sourceOfRow(switchKey)) === "user");
-    assert.strictEqual(await flipThereAndBack(), true, "the row is not marked after the switch came back");
+    assert.strictEqual(await flipThereAndBack(), true, "the row is not marked after the switch came back to the off the user holds");
     await applySwitch();
-    await waitFor("the workspace settings never held the switch", () => ofWorkspace(switchSetting) === false);
+    await waitFor("the workspace settings never held the off the user holds", () => ofWorkspace(switchSetting) === false);
     assert.strictEqual(ofUser(switchSetting), false);
     await waitFor("the row never named the workspace as the place of its value", async () => (await sourceOfRow(switchKey)) === "workspace");
     await waitFor("the row is still marked after its Apply was saved", async () => !(await rowIsPending(switchKey)));
@@ -171,9 +171,9 @@ describe("settings panel in a window with a folder: a switch flipped there and b
 
   it("U41 with nothing saved, flipping a switch on and back off leaves the row marked, and its Apply writes off only into the workspace settings", async function () {
     assert.strictEqual(await sourceOfRow(switchKey), "default");
-    assert.strictEqual(await flipThereAndBack(), true, "the row is not marked after the switch came back");
+    assert.strictEqual(await flipThereAndBack(), true, "the row is not marked after the switch came back to its default");
     await applySwitch();
-    await waitFor("the workspace settings never held the switch", () => ofWorkspace(switchSetting) === false);
+    await waitFor("the workspace settings never held the off that was saved nowhere", () => ofWorkspace(switchSetting) === false);
     assert.strictEqual(ofUser(switchSetting), undefined);
     await waitFor("the row is still marked after its Apply was saved", async () => !(await rowIsPending(switchKey)));
   });
