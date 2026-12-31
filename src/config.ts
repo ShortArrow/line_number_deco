@@ -84,7 +84,7 @@ export function getInactiveLineNumberColor() {
 }
 
 export function getActiveLineNumberColor() {
-  return colorOrThemeColor("activeForeground", "LineNumberDeco.activeForeground");
+  return colorOrThemeColor("activeForeground", "LineNumberDeco.foreground");
 }
 
 export function getColorAtCenterOfRainbow() {
