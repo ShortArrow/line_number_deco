@@ -147,8 +147,16 @@ document
   .forEach((element) => {
     const input = element as HTMLInputElement;
     input.addEventListener("change", () => {
-      markPending(input.dataset.toggle as string, true);
-      postStaged("previewToggle", input.dataset.toggle as string, input.checked);
+      const key = input.dataset.toggle as string;
+      const entry = (state.toggles || []).find((toggle) => toggle.key === key);
+      if (entry && (shownForScope(key, entry.values, {}).value === true) === input.checked) {
+        const seq = post({ type: "resetRow", key: key });
+        edits = { ...edits, [key]: { value: undefined, seq: seq } };
+        renderState();
+        return;
+      }
+      markPending(key, true);
+      postStaged("previewToggle", key, input.checked);
     });
   });
 /** What one row shows for the selected scope, over whatever is staged. */
