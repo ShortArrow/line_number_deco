@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { describe, it } from 'mocha';
-import { parseFeature, Scenario, Step, StepKind } from './gherkin';
+import { Feature, parseFeature, Scenario, Step, StepKind } from './gherkin';
 
 /** What one sentence pattern of a feature file does when a scenario reaches it. */
 export interface StepDefinition<World> {
@@ -59,17 +59,33 @@ export interface ScenarioLife<World> {
   end?: (world: World) => unknown;
 }
 
+/** The tests a feature file makes: a suite and the tests in it, each by its name. */
+export interface FeatureTests {
+  suite: string;
+  tests: { name: string; run: () => Promise<void> }[];
+}
+
 /**
- * Makes one test of each scenario of a feature file, named by the scenario.
+ * One test of each scenario of a feature file, named by the scenario.
+ *
+ * A file the reader refuses makes one failing test named by the file, so that
+ * the other tests of the window still run.
  *
  * @param file the path of the feature file.
  */
-export function describeFeature<World>(file: string, definitions: StepDefinition<World>[], life: ScenarioLife<World>): void {
-  const feature = parseFeature(fs.readFileSync(file, 'utf8'));
+export function testsOfFeature<World>(file: string, definitions: StepDefinition<World>[], life: ScenarioLife<World>): FeatureTests {
   const source = path.basename(file);
-  describe(`Feature: ${feature.name}`, () => {
-    for (const scenario of feature.scenarios) {
-      it(`Scenario: ${scenario.name}`, async () => {
+  let feature: Feature;
+  try {
+    feature = parseFeature(fs.readFileSync(file, 'utf8'));
+  } catch (unreadable) {
+    return { suite: source, tests: [{ name: source, run: () => Promise.reject(unreadable) }] };
+  }
+  return {
+    suite: `Feature: ${feature.name}`,
+    tests: feature.scenarios.map((scenario) => ({
+      name: `Scenario: ${scenario.name}`,
+      run: async () => {
         const world = life.begin();
         try {
           await runScenario(scenario, definitions, world, source);
@@ -77,7 +93,17 @@ export function describeFeature<World>(file: string, definitions: StepDefinition
         } finally {
           await life.end?.(world);
         }
-      });
+      },
+    })),
+  };
+}
+
+/** Hands the tests of a feature file to Mocha. */
+export function describeFeature<World>(file: string, definitions: StepDefinition<World>[], life: ScenarioLife<World>): void {
+  const { suite, tests } = testsOfFeature(file, definitions, life);
+  describe(suite, () => {
+    for (const { name, run } of tests) {
+      it(name, run);
     }
   });
 }

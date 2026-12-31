@@ -33,10 +33,12 @@ const STEP = /^(Given|When|Then|And|But)\s+(.+)$/;
  * `Scenario` and a colon in another spelling: such a line is refused, so that a
  * scenario with a miswritten heading is not passed over as free text.
  *
- * @throws when the text is outside that subset, a scenario has no Then, or two scenarios share a name.
+ * @throws with the line, when the text is outside that subset, does not begin with a feature, has no scenario,
+ *   has a scenario with no Then, or has two scenarios of one name.
  */
 export function parseFeature(text: string): Feature {
   let name: string | undefined;
+  let featureLine = 1;
   const scenarios: Scenario[] = [];
   const refuse = (line: number, why: string): never => {
     throw new Error(`line ${line}: ${why}`);
@@ -56,6 +58,7 @@ export function parseFeature(text: string): Feature {
     if (name === undefined) {
       const feature = /^Feature:\s*(.+)$/.exec(content);
       name = feature ? feature[1] : refuse(line, 'a feature file begins with "Feature:"');
+      featureLine = line;
       return;
     }
     const unsupported = UNSUPPORTED.exec(content);
@@ -92,7 +95,7 @@ export function parseFeature(text: string): Feature {
     return refuse(1, 'a feature file begins with "Feature:"');
   }
   if (scenarios.length === 0) {
-    throw new Error('the feature has no scenario');
+    return refuse(featureLine, 'the feature has no scenario');
   }
   close(scenarios[scenarios.length - 1]);
   return { name, scenarios };

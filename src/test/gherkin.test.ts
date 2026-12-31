@@ -1,7 +1,10 @@
 import * as assert from 'assert';
 import { describe, it } from 'mocha';
 import { parseFeature } from './features/gherkin';
-import { given, runScenario, StepDefinition, then, when } from './features/steps';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { given, runScenario, StepDefinition, testsOfFeature, then, when } from './features/steps';
 
 const feature = (...lines: string[]) => lines.join('\n');
 const scenarioOf = (...steps: string[]) => parseFeature(feature('Feature: F', 'Scenario: S', ...steps)).scenarios[0];
@@ -53,7 +56,7 @@ describe('Test the reader of feature files', () => {
   });
 
   it('Must refuse a feature with no scenarios', () => {
-    assert.throws(() => parseFeature(feature('Feature: F', 'Only text.')), /^Error: the feature has no scenario$/);
+    assert.throws(() => parseFeature(feature('', 'Feature: F', 'Only text.')), /^Error: line 2: the feature has no scenario$/);
   });
 
   it('Must refuse a line of text where a scenario expects a step and quote the line with its line number', () => {
@@ -149,5 +152,53 @@ describe('Test the runner of scenarios', () => {
       /^Error: f\.feature:4: Then it fails\none is not two/
     );
     assert.deepStrictEqual(world, ['when']);
+  });
+
+  const written = (...lines: string[]) => {
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'feature-')), 'written.feature');
+    fs.writeFileSync(file, feature(...lines));
+    return file;
+  };
+  /** Each scenario gets a list of its own; `worlds` keeps them in the order they began. */
+  const life = (worlds: string[][], concluding: (world: string[]) => void = (world) => void world.push('conclude')) => ({
+    begin: () => {
+      worlds.push([]);
+      return worlds[worlds.length - 1];
+    },
+    conclude: concluding,
+    end: async (world: string[]) => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      world.push('end');
+    },
+  });
+
+  it('Must create a suite named "Feature: <feature name>" with one test named "Scenario: <scenario name>" per scenario, start each test with fresh state, run the steps in order, run the concluding check only if all steps pass, and always run clean-up', async () => {
+    const worlds: string[][] = [];
+    const file = written('Feature: F', 'Scenario: Passes', 'When the command runs', 'Then it holds true', 'Scenario: Fails', 'When the command runs', 'Then it fails');
+    const definitions = calls([]).filter((definition) => definition.pattern.source !== 'it holds .*');
+    const made = testsOfFeature(file, definitions, life(worlds));
+    assert.deepStrictEqual([made.suite, ...made.tests.map((test) => test.name)], ['Feature: F', 'Scenario: Passes', 'Scenario: Fails']);
+    await made.tests[0].run();
+    await assert.rejects(made.tests[1].run(), /^Error: written\.feature:7: Then it fails\none is not two/);
+    assert.deepStrictEqual(worlds, [
+      ['when', 'then true', 'conclude', 'end'],
+      ['when', 'end'],
+    ]);
+
+    const refusing = testsOfFeature(file, definitions, life(worlds, () => assert.fail('the concluding check refused')));
+    await assert.rejects(refusing.tests[0].run(), /the concluding check refused/);
+    assert.deepStrictEqual(worlds[2], ['when', 'then true', 'end']);
+  });
+
+  it('Must turn a feature file the reader refuses into a single failing test named after the file, report the reader\'s message and line number, and run none of the file\'s steps', async () => {
+    const worlds: string[][] = [];
+    const file = written('Feature: F', 'Scenario: S', 'When the command runs', 'Scenario: T', 'When the command runs', 'Then it holds true');
+    const made = testsOfFeature(file, calls([]), life(worlds));
+    assert.deepStrictEqual([made.suite, ...made.tests.map((test) => test.name)], ['written.feature', 'written.feature']);
+    await assert.rejects(made.tests[0].run(), /^Error: line 2: the scenario "S" has no Then$/);
+    assert.deepStrictEqual(worlds, []);
+
+    const empty = testsOfFeature(written('Feature: F', 'Only text.'), calls([]), life(worlds));
+    await assert.rejects(empty.tests[0].run(), /^Error: line 1: the feature has no scenario$/);
   });
 });
