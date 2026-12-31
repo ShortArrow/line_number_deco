@@ -1,0 +1,32 @@
+name: Reresolve
+
+# Scratch only, not for main: resolves the lockfiles again on a runner and
+# prints the difference, so no package is fetched on a developer machine.
+
+on:
+  push:
+    branches: ['scratch/reresolve-*']
+
+permissions:
+  contents: read
+
+jobs:
+  reresolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+      - run: pnpm install --lockfile-only
+      - run: pnpm install --lockfile-only
+        working-directory: ui-test
+      - run: git diff --stat
+      - run: |
+          echo "PATCH-BEGIN"
+          git diff -- pnpm-lock.yaml ui-test/pnpm-lock.yaml | gzip -9 | base64 -w0
+          echo
+          echo "PATCH-END"
