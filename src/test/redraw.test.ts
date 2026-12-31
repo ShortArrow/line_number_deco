@@ -408,8 +408,21 @@ describe('Test the redraws of the events the extension subscribes to', () => {
     // moving, and only on the error line.
     it('Must resume the pulse when reduced motion is turned off, dimming only the error line', async () => {
       await withPulsingError('on', async (editor, setReduceMotion) => {
+        const seen: string[] = [];
+        const t0 = Date.now();
+        const at = () => `@${Date.now() - t0}`;
+        const probes = [
+          vscode.languages.onDidChangeDiagnostics((e) => seen.push('diagnostics' + at() + ':' + e.uris.length)),
+          vscode.window.onDidChangeTextEditorSelection(() => seen.push('selection' + at())),
+          vscode.window.onDidChangeTextEditorVisibleRanges(() => seen.push('ranges' + at())),
+          vscode.window.onDidChangeVisibleTextEditors(() => seen.push('visible' + at())),
+          vscode.workspace.onDidChangeConfiguration(() => seen.push('config' + at())),
+          vscode.workspace.onDidChangeTextDocument(() => seen.push('text' + at())),
+          onDidPaint((p) => seen.push('paint' + at() + ':' + (p.editor === editor ? 'own' : p.editor.document.uri.toString()) + ':' + JSON.stringify(p.decorations.map((d) => d.renderOptions?.before?.opacity)))),
+        ];
         const still = await documentsRedrawnBy(() => undefined);
-        assert.strictEqual(still.size, 0, 'the error line pulsed under reduced motion');
+        probes.forEach((probe) => probe.dispose());
+        assert.strictEqual(still.size, 0, 'the error line pulsed under reduced motion; ' + JSON.stringify({ seen, reduceMotion: vscode.workspace.getConfiguration('workbench').inspect('reduceMotion') }));
         await setReduceMotion('off');
         const pulsing = await redrawsOverASecond(editor);
         assert.ok(pulsing.length >= 5, `the pulse did not resume: ${pulsing.length} redraws in a second`);
