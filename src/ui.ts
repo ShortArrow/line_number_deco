@@ -42,6 +42,9 @@ export async function updateSetting<K extends Setting>(
   value: (typeof settingDefaults)[K],
   scope: Scope
 ) {
+  if (scope === "user" && vscode.workspace.getConfiguration(nameOfExtension).inspect(key)?.globalValue === value) {
+    throw new Error("The switch already holds the value");
+  }
   await writeSetting(key, value, scope);
 }
 
