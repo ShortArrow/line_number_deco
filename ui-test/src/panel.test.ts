@@ -119,8 +119,8 @@ describe("settings panel segmented control", function () {
     assert.ok(opened, "no option carried data-current when the panel opened");
     savedOption = opened;
 
-    // Any option other than the open one: clicking the current one would stage
-    // nothing and the bounce would have nothing to undo.
+    // Any option other than the open one: a bounce back to the current one
+    // could not be told from the click having stayed.
     const target = savedOption === "relative" ? "off" : "relative";
     await clickInView(await segmentFor(target));
 
