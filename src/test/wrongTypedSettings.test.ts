@@ -116,6 +116,19 @@ describe('Test settings written with a value of the wrong type', () => {
     assert.strictEqual(paint.decorations.length, 3, 'the numbers were not drawn with the number 0 saved');
   });
 
+  it('J5-W7 the rainbow written as an object keeps its default, off', async () => {
+    await writeAsUser('enableRainbow', {});
+    assert.deepStrictEqual(getConfig('enableRainbow'), {}, `VS Code ${vscode.version} did not hand the object through`);
+    assert.strictEqual(getEnableRainbow(), false, 'the object turned the rainbow on');
+  });
+
+  it('J5-W8 relative numbers written as null keep their default, on', async () => {
+    const paint = await drawnAfter(() => writeAsUser('enableRelativeLine', null));
+    assert.strictEqual(getConfig('enableRelativeLine'), null, `VS Code ${vscode.version} did not hand null through`);
+    assert.strictEqual(getEnableRelativeLine(), true, 'null turned relative numbers off');
+    assert.strictEqual(paint.decorations.length, 3, 'the numbers were not drawn with null saved');
+  });
+
   it('Given a color written as the number 0, When the settings panel is built, Then it is built and the row shows no saved color', async () => {
     await writeAsUser('foreground', 0);
     const { toggles, selects, rows } = buildPanelStateForTest();
