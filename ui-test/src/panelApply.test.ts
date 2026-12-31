@@ -82,7 +82,7 @@ describe("settings panel apply", function () {
         key
       ));
     const trail: string[] = [];
-    await field.clear();
+    await driver().executeScript("arguments[0].focus(); arguments[0].select();", field);
     await field.sendKeys(hex);
     try {
       await driver().wait(async () => await rowIsPending(key), settleMs);
