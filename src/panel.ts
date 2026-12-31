@@ -100,16 +100,6 @@ function textOnly(values: ScopeValues<unknown>): ScopeValues<string> {
   };
 }
 
-/** The same scopes, with every value that is not a boolean left out, by the rule of {@link textOnly}. */
-function switchOnly(values: ScopeValues<unknown>): ScopeValues<boolean> {
-  const state = (value: unknown) => (typeof value === "boolean" ? value : undefined);
-  return {
-    defaultValue: state(values.defaultValue),
-    userValue: state(values.userValue),
-    workspaceValue: state(values.workspaceValue),
-  };
-}
-
 /** Whether a folder is open, without which there are no Workspace settings to write. */
 function hasWorkspace(): boolean {
   return (vscode.workspace.workspaceFolders ?? []).length > 0;
@@ -120,7 +110,7 @@ function currentToggles(): PanelToggle[] {
   return toggles.map(({ key, label }) => ({
     key,
     label,
-    values: switchOnly(scopeValuesOf<unknown>(nameOfExtension, key)),
+    values: scopeValuesOf<boolean>(nameOfExtension, key),
   }));
 }
 
