@@ -36,7 +36,14 @@ async function lastPaintAfter(document: vscode.TextDocument, trigger: () => Then
     await sleep(50);
   }
   await sleep(SETTLE_MS);
-  assert.ok(own().length > 0, 'the editor was not redrawn');
+  assert.ok(own().length > 0, 'the editor was not redrawn; ' + JSON.stringify({
+    paints: paints.map((paint) => paint.editor.document.uri.toString()),
+    visible: vscode.window.visibleTextEditors.map((editor) => editor.document.uri.toString()),
+    active: vscode.window.activeTextEditor?.document.uri.toString(),
+    wanted: document.uri.toString(),
+    tabs: vscode.window.tabGroups.all.map((group) => group.tabs.map((tab) => tab.label + (tab.isActive ? '*' : ''))),
+    config: vscode.workspace.getConfiguration('line-number-deco').inspect('enableRelativeLine'),
+  }));
   return own()[own().length - 1];
 }
 
