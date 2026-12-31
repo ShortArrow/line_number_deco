@@ -90,7 +90,7 @@ describe('Test the reader of feature files', () => {
     const unsupported = ['Background:', 'Scenario Outline: O', 'Examples:', 'Rule: R', '@slow', '"""', '| a | b |'];
     for (const line of unsupported) {
       const part = line === '| a | b |' ? '|' : line.replace(/(:).*$/, '$1');
-      const refused = new RegExp(`^Error: line 3: "${part.replace(/[|]/g, '\\$&')}" is not a part of Gherkin this reader takes$`);
+      const refused = (error: Error) => error.message === `line 3: "${part}" is not a part of Gherkin this reader takes`;
       assert.throws(() => parseFeature(feature('Feature: F', 'Free text.', line, 'Given a', 'Scenario: S', 'Then b')), refused, `${line} under the feature`);
       assert.throws(() => parseFeature(feature('Feature: F', 'Scenario: S', line, 'Then b')), refused, `${line} in a scenario`);
     }
@@ -134,6 +134,16 @@ describe('Test the runner of scenarios', () => {
       /^Error: f\.feature:4: When the command walks\nno step definition matches this step$/
     );
     assert.deepStrictEqual(world, [], 'a step ran although the scenario could not be run whole');
+    await assert.rejects(
+      runScenario(scenarioOf('When the command runs twice', 'Then it holds true and more'), calls(world), world, 'f.feature'),
+      /^Error: f\.feature:3: When the command runs twice\nno step definition matches this step$/,
+      'a definition matched a part of the step'
+    );
+    await assert.rejects(
+      runScenario(scenarioOf('Given the command runs', 'Then it fails'), calls(world), world, 'f.feature'),
+      /^Error: f\.feature:3: Given the command runs\nno step definition matches this step$/,
+      'a definition of When matched a Given step'
+    );
   });
 
   it('Must fail the scenario when two definitions match a step and report the step text and line number', async () => {
