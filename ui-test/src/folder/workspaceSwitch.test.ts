@@ -161,6 +161,12 @@ describe("settings panel in a window with a folder: a switch flipped there and b
     assert.strictEqual(ofUser(switchSetting), false);
     await waitFor("the row never named the workspace as the place of its value", async () => (await sourceOfRow(switchKey)) === "workspace");
     await waitFor("the row is still marked after its Apply was saved", async () => !(await rowIsPending(switchKey)));
+    writeSettings(userSettingsPath(), { [switchSetting]: true });
+    await selectScope("user");
+    await waitFor("the User row never showed the switch turned on in the user settings", async () => await switchIsOn());
+    await selectScope("workspace");
+    await waitFor("the Workspace row did not keep the switch off once the user settings turned it on", async () => !(await switchIsOn()));
+    assert.strictEqual(await sourceOfRow(switchKey), "workspace");
   });
 
   it("U41 with nothing saved, flipping a switch on and back off leaves the row marked, and its Apply writes off only into the workspace settings", async function () {
