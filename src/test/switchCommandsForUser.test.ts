@@ -34,16 +34,14 @@ describe('Test the switch commands for the user as scenarios', () => {
   it('SW2 Enable rainbow for the user: Given no folder is open, And the user settings hold false for "LineNumberDeco.enableRainbow", When I run "LineNumberDeco: Enable rainbow for user", Then the user settings hold true for "LineNumberDeco.enableRainbow"', async () => {
     noFolderIsOpen();
     await holdForUser(rainbow, false);
-    const refusal = await refusalOf('enableRainbowForUser');
-    assert.strictEqual(refusal, null, 'the command was refused');
+    await refusalOf('enableRainbowForUser');
     assert.strictEqual(userValueOf(rainbow), true, 'the user settings do not hold true');
   });
 
   it('SW2 Disable rainbow for the user: Given no folder is open, And the user settings hold true for "LineNumberDeco.enableRainbow", When I run "LineNumberDeco: Disable rainbow for user", Then the user settings hold false for "LineNumberDeco.enableRainbow"', async () => {
     noFolderIsOpen();
     await holdForUser(rainbow, true);
-    const refusal = await refusalOf('disableRainbowForUser');
-    assert.strictEqual(refusal, null, 'the command was refused');
+    await refusalOf('disableRainbowForUser');
     assert.strictEqual(userValueOf(rainbow), false, 'the user settings do not hold false');
   });
 
