@@ -413,7 +413,7 @@ describe("settings panel today", function () {
     await waitForSaved("rainbowMinimumContrast", "7");
   });
 
-  it("U18 a switch saved as the text false is shown at its default, off, and a flip of it is marked and its Apply writes on over the text", async function () {
+  it("U18 a default-off switch saved as the text false for User shows off, flipping it keeps it on and marks the row as changed, and the row's Apply writes true over the text", async function () {
     const key = "enableRepeatingDigits";
     await editSettingsFile({ [key]: "false" });
     assert.strictEqual(await switchIsOn(key), false);
@@ -428,7 +428,7 @@ describe("settings panel today", function () {
     await driver().wait(async () => !(await rowIsPending(key)), saveTimeoutMs, "the row is still marked after the text was replaced");
   });
 
-  it("U50 relative numbers saved as the text false are shown at their default, on", async function () {
+  it("U50 relative numbers saved as the text false for User show on by default and the row stays unmarked", async function () {
     const key = "enableRelativeLine";
     await editSettingsFile({ [key]: "false" });
     assert.strictEqual(await switchIsOn(key), true, "the text false is shown as a switch turned off");
@@ -436,7 +436,7 @@ describe("settings panel today", function () {
     await editSettingsFile({ [key]: undefined });
   });
 
-  it("U51 a switch saved as the text true is shown at its default, off, and a flip of it and Apply all write on over the text", async function () {
+  it("U51 a default-off switch saved as the text true for User shows off, flipping it marks the row as changed, and Apply all writes true over the text", async function () {
     const key = "enableSequentialDigits";
     await editSettingsFile({ [key]: "true" });
     assert.strictEqual(await switchIsOn(key), false, "the text true is shown as a switch turned on");

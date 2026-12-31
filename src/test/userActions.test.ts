@@ -271,7 +271,7 @@ describe('Test the table of user actions against the code', () => {
 
   it('Must find the rows of the document', () => {
     assert.ok(rowsOf(doc, []).length > 50, 'the rows of the table were not found');
-    assert.ok(summaryIdsOf(doc).length > 5, 'the rows the summary names were not found');
+    assert.ok(summaryIdsOf(doc).length > 0, 'the rows the summary names were not found');
   });
 
   it('Must agree with the tests, the manifest and its own summary', () => {

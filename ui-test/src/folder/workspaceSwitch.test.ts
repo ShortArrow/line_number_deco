@@ -169,7 +169,7 @@ describe("settings panel in a window with a folder: a switch flipped there and b
     assert.strictEqual(await sourceOfRow(switchKey), "workspace");
   });
 
-  it("U52 with the text false in the workspace settings and on in the user settings, the Workspace row shows on and names User as its source, and a flip and its Apply write off over the text", async function () {
+  it("U52 with the text false in the workspace settings and true in the user settings, the Workspace row shows on and names User as its source, and flipping it off and clicking its Apply writes false over the workspace text and leaves the user setting on", async function () {
     writeSettings(userSettingsPath(), { [switchSetting]: true });
     writeSettings(workspaceSettingsPath(), { [switchSetting]: "false" });
     await waitFor("the Workspace row never showed the on of the user settings", async () => await switchIsOn());

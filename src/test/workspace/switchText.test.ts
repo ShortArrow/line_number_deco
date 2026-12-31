@@ -26,14 +26,14 @@ describe('Test a switch whose workspace setting holds text', () => {
     await save(undefined, vscode.ConfigurationTarget.Global);
   });
 
-  it('J5-W4 with the text "false" in the workspace settings and on in the user settings, the rainbow is on, as the user settings say', async () => {
+  it('J5-W4 Given the workspace settings hold the text false for the rainbow and the user settings hold true, When the drawing reads the switch, Then it reads on from the user settings and the panel state carries true for User and no workspace value', async () => {
     await save(true, vscode.ConfigurationTarget.Global);
     await save('false', vscode.ConfigurationTarget.Workspace);
     assert.strictEqual(getEnableRainbow(), true, 'the drawing did not read the rainbow from the user settings');
     assert.deepStrictEqual(inPanel(), { userValue: true, workspaceValue: undefined }, 'the panel did not leave the text of the workspace out');
   });
 
-  it('J5-W5 with the text "true" in the workspace settings and nothing in the user settings, the rainbow keeps its default, off', async () => {
+  it('J5-W5 Given the workspace settings hold the text true for the rainbow and the user settings hold no value, When the drawing reads the switch, Then it reads the default of off and the panel state carries no value for either scope', async () => {
     await save('true', vscode.ConfigurationTarget.Workspace);
     assert.strictEqual(getEnableRainbow(), false, 'the text "true" of the workspace turned the rainbow on');
     assert.deepStrictEqual(inPanel(), { userValue: undefined, workspaceValue: undefined }, 'the panel took the text of the workspace for a saved state');
