@@ -418,7 +418,7 @@ describe('Test the redraws of the events the extension subscribes to', () => {
           vscode.window.onDidChangeVisibleTextEditors(() => seen.push('visible' + at())),
           vscode.workspace.onDidChangeConfiguration(() => seen.push('config' + at())),
           vscode.workspace.onDidChangeTextDocument(() => seen.push('text' + at())),
-          onDidPaint((p) => seen.push('paint' + at() + ':' + (p.editor === editor ? 'own' : p.editor.document.uri.toString()) + ':' + JSON.stringify(p.decorations.map((d) => d.renderOptions?.before?.opacity)))),
+          onDidPaint((p) => seen.push('paint' + at() + ':' + (p.editor === editor ? 'own' : p.editor.document.uri.toString()) + ':' + JSON.stringify([opacityOf(p, 2), opacityOf(p, 3)]))),
         ];
         const still = await documentsRedrawnBy(() => undefined);
         probes.forEach((probe) => probe.dispose());
