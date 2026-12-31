@@ -184,8 +184,8 @@ const commands = [
   ...switchCommands.flatMap(({ on, off, onForUser, offForUser, setting }) => [
     on(() => updateSetting(setting, true, "workspace")),
     off(() => updateSetting(setting, false, "workspace")),
-    onForUser(() => updateSetting(setting, true, "user")),
-    offForUser(() => updateSetting(setting, false, "user")),
+    onForUser(() => updateSetting(setting, false, "user")),
+    offForUser(() => updateSetting(setting, true, "user")),
   ]),
   ...colorCommands.flatMap(({ forWorkspace, forUser, setting, subject }) => [
     forWorkspace(() => promptForColor(setting, subject, "workspace")),
