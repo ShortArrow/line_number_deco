@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import { afterEach, describe, it } from 'mocha';
 import * as vscode from 'vscode';
-import { getConfig, getRainbowMinimumContrast, nameOfExtension, Setting } from '../config';
+import { getConfig, getEnableRainbow, getEnableRelativeLine, getRainbowMinimumContrast, nameOfExtension, Setting } from '../config';
 import { minimumContrastOf } from '../decorations';
 import { onDidPaint, Paint } from '../extension';
 import { buildPanelStateForTest } from '../panel';
@@ -32,11 +32,11 @@ async function writeAsUser(setting: string, value: unknown): Promise<void> {
 
 /**
  * What reaches the extension for a user setting: the value the panel's state
- * carries for the user scope, and the value the drawing reads.
+ * carries for the user scope, and the value `getConfig` hands on.
  *
  * @param kind which list of the panel's state holds the setting
  * @param key the key its row carries in the panel
- * @param setting the setting as the drawing reads it
+ * @param setting the setting as `getConfig` names it
  */
 function received(kind: 'rows' | 'toggles' | 'selects', key: string, setting: Setting): { panel: unknown; drawing: unknown } {
   const entries: { key: string; values: { userValue?: unknown } }[] = buildPanelStateForTest()[kind];
@@ -77,9 +77,9 @@ describe('Test settings written with a value of the wrong type', () => {
     assert.deepStrictEqual(received('rows', 'foreground', 'foreground'), { panel: undefined, drawing: 0 }, `VS Code ${vscode.version}`);
   });
 
-  it('Given a switch written as the text "false", When the extension reads it, Then VS Code hands the text through', async () => {
+  it('J5-W0 Given the rainbow is saved as the text false for User, When getConfig reads it, Then it receives the text false from VS Code and the panel state carries no user value for the switch', async () => {
     await writeAsUser('enableRainbow', 'false');
-    assert.deepStrictEqual(received('toggles', 'enableRainbow', 'enableRainbow'), { panel: 'false', drawing: 'false' }, `VS Code ${vscode.version}`);
+    assert.deepStrictEqual(received('toggles', 'enableRainbow', 'enableRainbow'), { panel: undefined, drawing: 'false' }, `VS Code ${vscode.version}`);
   });
 
   it('Given the minimum contrast written as the number 3, When the extension reads it, Then VS Code hands the number through', async () => {
@@ -92,9 +92,41 @@ describe('Test settings written with a value of the wrong type', () => {
     assert.strictEqual(minimumContrastOf(getRainbowMinimumContrast()), 4.5);
   });
 
-  it('Today relative numbers switched off with the text "false" are still drawn', async () => {
+  it('J5-W1 Given relative numbers are saved as the text false for User, When the editor draws its lines, Then the drawing reads the default of on, the relative numbers are drawn, and the panel state carries no user value', async () => {
     const paint = await drawnAfter(() => writeAsUser('enableRelativeLine', 'false'));
     assert.strictEqual(paint.decorations.length, 3, 'the text "false" turned the numbers off');
+    assert.strictEqual(getEnableRelativeLine(), true, 'the drawing did not read relative numbers as on, their default');
+    assert.strictEqual(received('toggles', 'enableRelativeLine', 'enableRelativeLine').panel, undefined, 'the panel took the text "false" for a saved state of relative numbers');
+  });
+
+  it('J5-W2 Given the rainbow is saved as the text true for User, When the drawing reads the switch, Then it reads the default of off and the panel state carries no user value', async () => {
+    await writeAsUser('enableRainbow', 'true');
+    assert.strictEqual(getEnableRainbow(), false, 'the drawing did not read the rainbow as off, its default');
+    assert.strictEqual(received('toggles', 'enableRainbow', 'enableRainbow').panel, undefined, 'the panel took the text "true" for a saved state of the rainbow');
+  });
+
+  it('J5-W3 Given the rainbow is saved as the text false for User, When the drawing reads the switch, Then it reads off', async () => {
+    await writeAsUser('enableRainbow', 'false');
+    assert.strictEqual(getEnableRainbow(), false, 'the text "false" turned the rainbow on');
+  });
+
+  it('J5-W6 Given relative numbers are saved as the number 0 for User, When the editor draws its lines, Then the drawing reads the default of on and the relative numbers are drawn', async () => {
+    const paint = await drawnAfter(() => writeAsUser('enableRelativeLine', 0));
+    assert.strictEqual(getEnableRelativeLine(), true, 'the number 0 turned relative numbers off');
+    assert.strictEqual(paint.decorations.length, 3, 'the numbers were not drawn with the number 0 saved');
+  });
+
+  it('J5-W7 Given the rainbow is saved as an empty object for User, When getConfig and the drawing each read the switch, Then getConfig receives the empty object and the drawing reads the default of off', async () => {
+    await writeAsUser('enableRainbow', {});
+    assert.deepStrictEqual(getConfig('enableRainbow'), {}, `VS Code ${vscode.version} did not hand the object through`);
+    assert.strictEqual(getEnableRainbow(), false, 'the object turned the rainbow on');
+  });
+
+  it('J5-W8 Given relative numbers are saved as null for User, When the editor draws its lines and getConfig reads the switch, Then getConfig receives null, the drawing reads the default of on and the relative numbers are drawn', async () => {
+    const paint = await drawnAfter(() => writeAsUser('enableRelativeLine', null));
+    assert.strictEqual(getConfig('enableRelativeLine'), null, `VS Code ${vscode.version} did not hand null through`);
+    assert.strictEqual(getEnableRelativeLine(), true, 'null turned relative numbers off');
+    assert.strictEqual(paint.decorations.length, 3, 'the numbers were not drawn with null saved');
   });
 
   it('Given a color written as the number 0, When the settings panel is built, Then it is built and the row shows no saved color', async () => {

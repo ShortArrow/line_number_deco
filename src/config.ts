@@ -50,9 +50,33 @@ function colorOrThemeColor(key: SettingOf<string>, themeColor: string) {
   return color !== "" ? color : new vscode.ThemeColor(themeColor);
 }
 
+/**
+ * A switch as the settings hold it.
+ *
+ * `settings.json` is a text file, so a place can hold something that is not a
+ * boolean, such as the text `"false"`. Such a place counts as not holding the
+ * switch, and the next place below it decides.
+ */
+export function savedSwitch(key: SettingOf<boolean>): boolean {
+  const config = vscode.workspace.getConfiguration(nameOfExtension);
+  const effective: unknown = config.get(key);
+  if (typeof effective === "boolean") {
+    return effective;
+  }
+  const inspected = config.inspect<unknown>(key);
+  const places = [
+    inspected?.workspaceFolderValue,
+    inspected?.workspaceValue,
+    inspected?.globalValue,
+    inspected?.defaultValue,
+  ];
+  const held = places.find((value) => typeof value === "boolean");
+  return typeof held === "boolean" ? held : settingDefaults[key];
+}
+
 /** A switch as the editors draw it: the state the panel is staging, else the saved one. */
 function stagedOrSaved(key: SettingOf<boolean>) {
-  return getPreviewToggle(key) ?? getConfig(key);
+  return getPreviewToggle(key) ?? savedSwitch(key);
 }
 
 export function getInactiveLineNumberColor() {

@@ -169,6 +169,21 @@ describe("settings panel in a window with a folder: a switch flipped there and b
     assert.strictEqual(await sourceOfRow(switchKey), "workspace");
   });
 
+  it("U52 with the text false in the workspace settings and true in the user settings, the Workspace row shows on and names User as its source, and flipping it off and clicking its Apply writes false over the workspace text and leaves the user setting on", async function () {
+    writeSettings(userSettingsPath(), { [switchSetting]: true });
+    writeSettings(workspaceSettingsPath(), { [switchSetting]: "false" });
+    await waitFor("the Workspace row never showed the on of the user settings", async () => await switchIsOn());
+    assert.strictEqual(await sourceOfRow(switchKey), "user", "the row names the workspace, which holds text, as the place of its value");
+    await flip();
+    await driver().sleep(settleMs);
+    assert.strictEqual(await switchIsOn(), false, "the flip over the text of the workspace did not stay");
+    assert.strictEqual(await rowIsPending(switchKey), true, "the row is not marked after the flip over the text of the workspace");
+    await applySwitch();
+    await waitFor("the workspace settings never held off in place of the text", () => ofWorkspace(switchSetting) === false);
+    assert.strictEqual(ofUser(switchSetting), true, "the user settings lost their on");
+    await waitFor("the row never named the workspace once it held off", async () => (await sourceOfRow(switchKey)) === "workspace");
+  });
+
   it("U41 with nothing saved, flipping a switch on and back off leaves the row marked, and its Apply writes off only into the workspace settings", async function () {
     assert.strictEqual(await sourceOfRow(switchKey), "default");
     assert.strictEqual(await flipThereAndBack(), true, "the row is not marked after the switch came back to its default");
