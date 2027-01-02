@@ -70,10 +70,16 @@ describe("settings panel apply", function () {
     return await view.findWebElement(By.css(`[data-hex-for="${key}"]`));
   }
 
-  /** Type a color into a row's hex field, as a reader would, and wait for the row to show it staged. */
+  /**
+   * Type a color over a row's hex field, as a reader would, and wait for the row to show it staged.
+   *
+   * The focus is held from the selecting to the typing: a field without focus
+   * is written back to the saved color by any redraw, a theme switch among
+   * them, and the typing would then land behind that color.
+   */
   async function stageByTyping(key: string, hex: string) {
     const field = await hexField(key);
-    await field.clear();
+    await driver().executeScript("arguments[0].focus(); arguments[0].select();", field);
     await field.sendKeys(hex);
     await driver().wait(
       async () => await rowIsPending(key),

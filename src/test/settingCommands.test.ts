@@ -35,6 +35,16 @@ describe('Test setting commands', () => {
     });
   }
 
+  it('SW4 Enable rainbow again when it is already on: Given no folder is open, And the user settings hold true for "LineNumberDeco.enableRainbow", When I run "LineNumberDeco: Enable rainbow for user", Then the command finishes without error, And the user settings hold true for "LineNumberDeco.enableRainbow"', async () => {
+    assert.strictEqual(vscode.workspace.workspaceFolders, undefined, 'this test needs a window with no folder open');
+    await vscode.workspace.getConfiguration(nameOfExtension).update('enableRainbow', true, vscode.ConfigurationTarget.Global);
+    await assert.doesNotReject(
+      Promise.resolve(vscode.commands.executeCommand('line-number-deco.enableRainbowForUser')),
+      'the command was refused'
+    );
+    assert.strictEqual(userValueOf('enableRainbow'), true, 'the user settings no longer hold true');
+  });
+
   // The first test window opens no folder, so the workspace cannot be written.
   // A command that swallowed the failure would leave the user believing the
   // switch was saved, and one that fell back to the user settings would change
