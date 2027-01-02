@@ -1,7 +1,8 @@
 import * as assert from 'assert';
 import { afterEach, describe, it } from 'mocha';
 import * as vscode from 'vscode';
-import { nameOfExtension } from '../config';
+import { getEnableRainbow, nameOfExtension } from '../config';
+import { clearAllPreviews, setPreviewToggle } from '../preview';
 
 /** The user-scope switch commands, each named by the setting it writes. */
 const userSwitches: { setting: string; enable: string; disable: string }[] = [
@@ -19,6 +20,7 @@ function userValueOf(setting: string): unknown {
 
 describe('Test setting commands', () => {
   afterEach(async () => {
+    clearAllPreviews();
     for (const { setting } of userSwitches) {
       await vscode.workspace
         .getConfiguration(nameOfExtension)
@@ -43,6 +45,15 @@ describe('Test setting commands', () => {
       'the command was refused'
     );
     assert.strictEqual(userValueOf('enableRainbow'), true, 'the user settings no longer hold true');
+  });
+
+  it('SW7 Disable rainbow while the settings panel stages it on: Given the panel stages on for the rainbow, When I run "LineNumberDeco: Disable rainbow for user", Then the user settings hold false for "LineNumberDeco.enableRainbow", And the editors keep the staged rainbow until it is reset', async () => {
+    setPreviewToggle('enableRainbow', true);
+    await vscode.commands.executeCommand('line-number-deco.disableRainbowForUser');
+    assert.strictEqual(userValueOf('enableRainbow'), false, 'the command did not save the switch');
+    assert.strictEqual(getEnableRainbow(), true, 'the command took the staged rainbow away from the editors');
+    clearAllPreviews();
+    assert.strictEqual(getEnableRainbow(), false, 'the saved switch did not take over after the reset');
   });
 
   // The first test window opens no folder, so the workspace cannot be written.

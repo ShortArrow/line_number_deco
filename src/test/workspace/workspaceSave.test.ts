@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import { afterEach, describe, it } from 'mocha';
 import * as vscode from 'vscode';
-import { getInactiveLineNumberColor, nameOfExtension } from '../../config';
+import { getEnableRainbow, getInactiveLineNumberColor, nameOfExtension } from '../../config';
 import { handlePanelMessage, PanelMessageDeps, savePanelSetting } from '../../panel';
 import { clearAllPreviews } from '../../preview';
 
@@ -82,6 +82,13 @@ describe('Test saving to workspace settings', () => {
       assert.deepStrictEqual(savedIn(nameOfExtension, setting), { workspace: false, user: undefined });
     });
   }
+
+  it('SW5 Enable rainbow for user while the workspace turns it off: Given the workspace settings hold false for "LineNumberDeco.enableRainbow", When I run "LineNumberDeco: Enable rainbow for user", Then the user settings hold true, And the workspace settings still hold false, And the editors stay without the rainbow', async () => {
+    await vscode.commands.executeCommand('line-number-deco.disableRainbow');
+    await vscode.commands.executeCommand('line-number-deco.enableRainbowForUser');
+    assert.deepStrictEqual(savedIn(nameOfExtension, 'enableRainbow'), { workspace: false, user: true });
+    assert.strictEqual(getEnableRainbow(), false, 'the user settings won over the workspace');
+  });
 
   for (const { setting, command } of colors) {
     it(`${command} must write ${setting} to the workspace, not to user settings`, async () => {
