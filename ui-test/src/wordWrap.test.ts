@@ -60,6 +60,12 @@ describe("line numbers of a wrapped line", function () {
       // The assertions below name what is wrong.
     }
     const { rows, numbers } = await painted();
+    if (rows <= 3) {
+      const before = JSON.stringify({ rows, numbers });
+      fs.writeFileSync(userSettingsPath(), JSON.stringify({ ...settings, "editor.wordWrap": "on" }, null, 4));
+      await driver().wait(async () => (await painted()).rows > 3, 10000).catch(() => undefined);
+      console.log(`PROBE not wrapped ${before}; after writing the same settings again ${JSON.stringify(await painted())}`);
+    }
     assert.ok(rows > 3, `this test needs the second line to wrap, and the file shows on ${rows} rows`);
     assert.deepStrictEqual(numbers, ["1", "1", "2"], "the three lines of the file are not numbered once each");
   });
