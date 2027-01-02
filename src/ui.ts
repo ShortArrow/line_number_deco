@@ -1,3 +1,4 @@
+import { clearPreview } from "./preview";
 import * as vscode from "vscode";
 import { getConfig, nameOfExtension, Setting, settingDefaults } from "./config";
 import { colorTyped, notAColorMessage } from "./cssColor";
@@ -43,6 +44,7 @@ export async function updateSetting<K extends Setting>(
   scope: Scope
 ) {
   await writeSetting(key, value, scope);
+  clearPreview(key);
 }
 
 /** How a color prompt talks to the reader: VS Code's input box and notifications, or a test's stand-ins. */
