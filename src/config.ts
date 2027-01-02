@@ -59,7 +59,7 @@ function colorOrThemeColor(key: SettingOf<string>, themeColor: string) {
  */
 export function savedSwitch(key: SettingOf<boolean>): boolean {
   const config = vscode.workspace.getConfiguration(nameOfExtension);
-  const effective: unknown = config.get(key);
+  const effective: unknown = config.inspect(key)?.globalValue ?? config.get(key);
   if (typeof effective === "boolean") {
     return effective;
   }
