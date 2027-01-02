@@ -42,6 +42,10 @@ export async function updateSetting<K extends Setting>(
   value: (typeof settingDefaults)[K],
   scope: Scope
 ) {
+  if (scope === "user" && vscode.workspace.getConfiguration(nameOfExtension).inspect(key)?.globalValue === value) {
+    await writeSetting(key, undefined as never, scope);
+    return;
+  }
   await writeSetting(key, value, scope);
 }
 
